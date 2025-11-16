@@ -1,0 +1,139 @@
+<?php
+/**
+ * Request Classification Service
+ *
+ * Classifies and tags different types of WordPress requests including
+ * web, AJAX, cron, CLI, REST API, admin, and XML-RPC.
+ *
+ * @package OPA\Services
+ * @since 1.0.0
+ */
+
+namespace OPA\Services;
+
+/**
+ * Request Classification Service Class
+ *
+ * Classifies request types (web, ajax, cron, cli, etc.) and adds appropriate tags.
+ */
+class RequestClassificationService {
+
+	/**
+	 * @var SpanManager
+	 */
+	private $span_manager;
+
+	/**
+	 * @var \OPA\Config
+	 */
+	private $config;
+
+	/**
+	 * Constructor
+	 *
+	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param \OPA\Config $config       Configuration instance.
+	 */
+	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
+		$this->span_manager = $span_manager;
+		$this->config       = $config;
+
+		// Hook early to classify request type
+		add_action( 'plugins_loaded', [ $this, 'set_request_classification' ], 10 );
+	}
+
+	/**
+	 * Get the configured attribute prefix
+	 *
+	 * @return string Attribute prefix (e.g., 'opa.')
+	 */
+	private function get_prefix() {
+		return $this->config->get_attribute_prefix();
+	}
+
+	/**
+	 * Set request classification attributes
+	 */
+	public function set_request_classification() {
+		if ( ! $this->span_manager->is_active() ) {
+			return;
+		}
+
+		$prefix = $this->get_prefix();
+		$request_type = $this->determine_request_type();
+
+		$attributes = [
+			$prefix . 'http.request.type' => $request_type,
+		];
+
+		// Add additional context based on request type
+		if ( $request_type === 'ajax' ) {
+			$attributes[ $prefix . 'wp.ajax.action' ] = $this->get_ajax_action();
+		}
+
+		/**
+		 * Filter request classification attributes
+		 *
+		 * @param array $attributes Request classification attributes
+		 * @param string $request_type Request type
+		 */
+		$attributes = apply_filters( 'wp_otel_request_attributes', $attributes, $request_type );
+
+		$this->span_manager->add_span_attributes( $attributes );
+	}
+
+	/**
+	 * Determine the type of request
+	 *
+	 * @return string
+	 */
+	private function determine_request_type() {
+		// Check for AJAX
+		if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
+			return 'ajax';
+		}
+
+		// Check for cron
+		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
+			return 'cron';
+		}
+
+		// Check for WP-CLI
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return 'cli';
+		}
+
+		// Check for Gearman (if still in use)
+		if ( defined( 'WP_GEARS' ) && WP_GEARS ) {
+			return 'gearman';
+		}
+
+		// Check for REST API
+		if ( defined( 'REST_REQUEST' ) && REST_REQUEST ) {
+			return 'rest';
+		}
+
+		// Check for XML-RPC
+		if ( defined( 'XMLRPC_REQUEST' ) && XMLRPC_REQUEST ) {
+			return 'xmlrpc';
+		}
+
+		// Default to web request
+		return 'web';
+	}
+
+	/**
+	 * Get the AJAX action if available
+	 *
+	 * @return string
+	 */
+	private function get_ajax_action() {
+		// Check $_POST first (AJAX typically uses POST), then $_GET.
+		$action = $_POST['action'] ?? $_GET['action'] ?? '';
+		if ( ! empty( $action ) ) {
+			return sanitize_key( $action );
+		}
+
+		return 'unknown';
+	}
+}
