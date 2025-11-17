@@ -111,23 +111,117 @@ class HookPerformanceService {
 	/**
 	 * Get list of major WordPress hooks to trace.
 	 *
+	 * Focuses on hooks commonly used by plugins/themes that can cause performance issues.
+	 *
 	 * @return array List of hook names.
 	 */
 	private function get_traced_hooks() {
 		$hooks = array(
+			// Critical initialization hooks - commonly used by plugins.
+			'muplugins_loaded',
+			'plugins_loaded',
 			'init',
 			'wp_loaded',
+
+			// Request/routing - frequent performance bottlenecks.
+			'parse_request',
 			'template_redirect',
+			'pre_get_posts',
 			'wp',
+
+			// Template hooks - theme developers commonly hook here.
 			'wp_head',
 			'wp_footer',
+			'wp_body_open',
+			'get_header',
+			'get_footer',
+			'get_sidebar',
+
+			// Content filters - heavy processing common here.
+			'the_content',
+			'the_excerpt',
+			'the_title',
+			'the_post',
+			'comment_text',
+
+			// Widget/sidebar hooks - can be slow with many widgets.
+			'dynamic_sidebar_before',
+			'dynamic_sidebar_after',
+			'widget_display_callback',
+
+			// Asset loading - common plugin bottleneck.
 			'wp_enqueue_scripts',
+			'admin_enqueue_scripts',
+			'login_enqueue_scripts',
+			'enqueue_block_editor_assets',
+
+			// Admin hooks - dashboard slowness.
 			'admin_init',
 			'admin_menu',
-			'admin_enqueue_scripts',
-			'the_content',
-			'the_title',
-			'the_excerpt',
+			'admin_bar_menu',
+			'current_screen',
+			'admin_notices',
+			'dashboard_glance_items',
+
+			// Post/page save operations - data processing bottleneck.
+			'save_post',
+			'wp_insert_post_data',
+			'post_updated',
+			'transition_post_status',
+
+			// Comment operations.
+			'comment_post',
+			'wp_insert_comment',
+			'preprocess_comment',
+
+			// User authentication - security plugins hook here.
+			'wp_authenticate_user',
+			'wp_login',
+			'user_register',
+			'profile_update',
+
+			// Query modifications - database performance impact.
+			'posts_clauses',
+			'posts_where',
+			'posts_join',
+			'posts_request',
+			'posts_results',
+			'the_posts',
+
+			// REST API - common in headless/app scenarios.
+			'rest_api_init',
+			'rest_pre_dispatch',
+			'rest_post_dispatch',
+
+			// WooCommerce hooks (if installed) - major performance impact.
+			'woocommerce_init',
+			'woocommerce_before_template_part',
+			'woocommerce_after_template_part',
+			'woocommerce_before_single_product',
+			'woocommerce_after_single_product',
+			'woocommerce_before_shop_loop',
+			'woocommerce_after_shop_loop',
+
+			// Cron operations.
+			'wp_cron',
+
+			// Email sending - can be slow.
+			'wp_mail',
+			'phpmailer_init',
+
+			// Multisite-specific hooks.
+			'network_admin_menu',
+			'network_admin_notices',
+			'switch_blog',
+			'wpmu_new_blog',
+			'delete_blog',
+			'add_user_to_blog',
+			'remove_user_from_blog',
+			'wp_initialize_site',
+			'wp_update_site',
+
+			// Shutdown - cleanup operations.
+			'shutdown',
 		);
 
 		/**
