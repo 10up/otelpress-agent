@@ -102,6 +102,49 @@ class LowLevelInstrumentation {
 	private static $config;
 
 	/**
+	 * Operation configuration mapping.
+	 *
+	 * @var array
+	 */
+	private const OPERATION_CONFIG = array(
+		'io'            => array(
+			'operations'    => array( 'fopen', 'fread', 'fwrite', 'fclose', 'file_get_contents', 'file_put_contents', 'file', 'readfile', 'copy', 'rename', 'unlink' ),
+			'threshold_key' => 'slow_io_threshold',
+			'stat_category' => 'io',
+			'stack_var'     => 'io_stack',
+			'span_kind'     => SpanKind::KIND_CLIENT,
+		),
+		'http'          => array(
+			'operations'    => array(),  // Handled specially due to different signatures.
+			'threshold_key' => 'slow_http_threshold',
+			'stat_category' => 'http',
+			'stack_var'     => 'http_stack',
+			'span_kind'     => SpanKind::KIND_CLIENT,
+		),
+		'directory'     => array(
+			'operations'    => array( 'scandir', 'glob' ),
+			'threshold_key' => 'slow_dir_threshold',
+			'stat_category' => 'dir',
+			'stack_var'     => 'dir_stack',
+			'span_kind'     => SpanKind::KIND_INTERNAL,
+		),
+		'serialization' => array(
+			'operations'    => array( 'serialize', 'unserialize', 'json_encode', 'json_decode' ),
+			'threshold_key' => 'slow_serialization_threshold',
+			'stat_category' => 'serialization',
+			'stack_var'     => 'serial_stack',
+			'span_kind'     => SpanKind::KIND_INTERNAL,
+		),
+		'exec'          => array(
+			'operations'    => array( 'exec', 'shell_exec', 'system', 'proc_open' ),
+			'threshold_key' => 'slow_exec_threshold',
+			'stat_category' => 'exec',
+			'stack_var'     => 'exec_stack',
+			'span_kind'     => SpanKind::KIND_INTERNAL,
+		),
+	);
+
+	/**
 	 * Register all instrumentation hooks.
 	 *
 	 * @param Config $config Configuration instance.
@@ -114,18 +157,72 @@ class LowLevelInstrumentation {
 
 		self::$config = $config;
 
-		// Register all hook types.
+		// Register mysqli hooks (special handling for queries).
 		self::register_mysqli_hooks();
-		self::register_io_hooks();
+
+		// Register HTTP hooks (special handling for different signatures).
 		self::register_http_hooks();
-		self::register_directory_hooks();
-		self::register_serialization_hooks();
-		self::register_exec_hooks();
+
+		// Register generic operation hooks.
+		foreach ( self::OPERATION_CONFIG as $type => $config_data ) {
+			if ( ! empty( $config_data['operations'] ) ) {
+				foreach ( $config_data['operations'] as $operation ) {
+					self::register_generic_operation_hook( $type, $operation, $config_data );
+				}
+			}
+		}
+
 		// NOTE: WordPress hook tracking via call_user_func_array hooks does NOT work
 		// because the OpenTelemetry extension cannot intercept that function.
 		// Use HookPerformanceService instead for WordPress hook tracking.
 		// self::register_wordpress_hook_hooks();
+	}
 
+	/**
+	 * Check if backtraces should be captured.
+	 *
+	 * @return bool
+	 */
+	private static function should_capture_backtraces() {
+		return self::$config->is_enabled( 'capture_backtraces' );
+	}
+
+	/**
+	 * Get threshold for operation type.
+	 *
+	 * @param string $type Operation type.
+	 * @return float Threshold in milliseconds.
+	 */
+	private static function get_threshold_for( $type ) {
+		$config = self::OPERATION_CONFIG[ $type ] ?? null;
+		if ( ! $config ) {
+			return 100;
+		}
+		return self::$config->get( $config['threshold_key'] );
+	}
+
+	/**
+	 * Register generic operation hook.
+	 *
+	 * @param string $type Operation type (io, directory, serialization, exec).
+	 * @param string $operation Operation name.
+	 * @param array  $config_data Configuration data for this type.
+	 * @return void
+	 */
+	private static function register_generic_operation_hook( $type, $operation, $config_data ) {
+		$stack_var = $config_data['stack_var'];
+
+		\OpenTelemetry\Instrumentation\hook(
+			null,
+			$operation,
+			pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) use ( $type, $operation, $stack_var ) {
+				$capture_backtraces = self::should_capture_backtraces();
+				return self::start_operation( $type, $operation, null, $params, $capture_backtraces, self::${$stack_var} );
+			},
+			post: function( $obj, array $params, $retval, ?\Throwable $exception ) use ( $type, $operation, $stack_var ) {
+				return self::finish_operation( $type, $operation, $params, $retval, $exception, self::${$stack_var} );
+			}
+		);
 	}
 
 	/**
@@ -139,13 +236,11 @@ class LowLevelInstrumentation {
 			\mysqli::class,
 			'query',
 			pre: function( $mysqli, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
-				// Check capture_backtraces dynamically so debug cookie changes are reflected.
-				$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
+				$capture_backtraces = self::should_capture_backtraces();
 				return self::start_operation( 'mysqli', 'mysqli::query', $params[0] ?? '', null, $capture_backtraces, self::$mysqli_stack );
 			},
 			post: function( $mysqli, array $params, $retval, ?\Throwable $exception ) {
-				$threshold = self::$config->get( 'slow_query_threshold' );
-				return self::finish_mysqli_operation( $threshold, $exception, self::$mysqli_stack );
+				return self::finish_operation( 'mysqli', 'mysqli::query', $params, $retval, $exception, self::$mysqli_stack );
 			}
 		);
 
@@ -154,40 +249,13 @@ class LowLevelInstrumentation {
 			null,
 			'mysqli_query',
 			pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
-				// Check capture_backtraces dynamically so debug cookie changes are reflected.
-				$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
+				$capture_backtraces = self::should_capture_backtraces();
 				return self::start_operation( 'mysqli', 'mysqli_query', $params[1] ?? '', null, $capture_backtraces, self::$mysqli_stack );
 			},
 			post: function( $obj, array $params, $retval, ?\Throwable $exception ) {
-				$threshold = self::$config->get( 'slow_query_threshold' );
-				return self::finish_mysqli_operation( $threshold, $exception, self::$mysqli_stack );
+				return self::finish_operation( 'mysqli', 'mysqli_query', $params, $retval, $exception, self::$mysqli_stack );
 			}
 		);
-	}
-
-	/**
-	 * Register file I/O operation hooks.
-	 *
-	 * @return void
-	 */
-	private static function register_io_hooks() {
-		$operations = array( 'fopen', 'fread', 'fwrite', 'fclose', 'file_get_contents', 'file_put_contents', 'file', 'readfile', 'copy', 'rename', 'unlink' );
-
-		foreach ( $operations as $operation ) {
-			\OpenTelemetry\Instrumentation\hook(
-				null,
-				$operation,
-				pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) use ( $operation ) {
-					// Check capture_backtraces dynamically so debug cookie changes are reflected.
-					$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-					return self::start_operation( 'io', $operation, null, $params, $capture_backtraces, self::$io_stack );
-				},
-				post: function( $obj, array $params, $retval, ?\Throwable $exception ) use ( $operation ) {
-					$threshold = self::$config->get( 'slow_io_threshold' );
-					return self::finish_io_operation( $operation, $threshold, $params, $retval, $exception, self::$io_stack );
-				}
-			);
-		}
 	}
 
 	/**
@@ -201,15 +269,13 @@ class LowLevelInstrumentation {
 			null,
 			'curl_exec',
 			pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
-				// Check capture_backtraces dynamically so debug cookie changes are reflected.
-				$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-				$ch  = $params[0] ?? null;
-				$url = $ch ? curl_getinfo( $ch, CURLINFO_EFFECTIVE_URL ) : '';
+				$capture_backtraces = self::should_capture_backtraces();
+				$ch                 = $params[0] ?? null;
+				$url                = $ch ? curl_getinfo( $ch, CURLINFO_EFFECTIVE_URL ) : '';
 				return self::start_operation( 'http', 'curl_exec', null, array( 'url' => $url, 'handle' => $ch ), $capture_backtraces, self::$http_stack );
 			},
 			post: function( $obj, array $params, $retval, ?\Throwable $exception ) {
-				$threshold = self::$config->get( 'slow_http_threshold' );
-				return self::finish_http_operation( 'curl_exec', $threshold, $params, $exception, self::$http_stack );
+				return self::finish_operation( 'http', 'curl_exec', $params, $retval, $exception, self::$http_stack );
 			}
 		);
 
@@ -218,13 +284,11 @@ class LowLevelInstrumentation {
 			null,
 			'curl_multi_exec',
 			pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
-				// Check capture_backtraces dynamically so debug cookie changes are reflected.
-				$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
+				$capture_backtraces = self::should_capture_backtraces();
 				return self::start_operation( 'http', 'curl_multi_exec', null, array(), $capture_backtraces, self::$http_stack );
 			},
 			post: function( $obj, array $params, $retval, ?\Throwable $exception ) {
-				$threshold = self::$config->get( 'slow_http_threshold' );
-				return self::finish_http_operation( 'curl_multi_exec', $threshold, $params, $exception, self::$http_stack );
+				return self::finish_operation( 'http', 'curl_multi_exec', $params, $retval, $exception, self::$http_stack );
 			}
 		);
 
@@ -233,15 +297,13 @@ class LowLevelInstrumentation {
 			null,
 			'fsockopen',
 			pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
-				// Check capture_backtraces dynamically so debug cookie changes are reflected.
-				$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-				$host = $params[0] ?? '';
-				$port = $params[1] ?? 80;
+				$capture_backtraces = self::should_capture_backtraces();
+				$host               = $params[0] ?? '';
+				$port               = $params[1] ?? 80;
 				return self::start_operation( 'http', 'fsockopen', null, array( 'host' => $host, 'port' => $port ), $capture_backtraces, self::$http_stack );
 			},
 			post: function( $obj, array $params, $retval, ?\Throwable $exception ) {
-				$threshold = self::$config->get( 'slow_http_threshold' );
-				return self::finish_http_operation( 'fsockopen', $threshold, $params, $exception, self::$http_stack );
+				return self::finish_operation( 'http', 'fsockopen', $params, $retval, $exception, self::$http_stack );
 			}
 		);
 
@@ -250,92 +312,14 @@ class LowLevelInstrumentation {
 			null,
 			'stream_socket_client',
 			pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
-				// Check capture_backtraces dynamically so debug cookie changes are reflected.
-				$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-				$remote = $params[0] ?? '';
+				$capture_backtraces = self::should_capture_backtraces();
+				$remote             = $params[0] ?? '';
 				return self::start_operation( 'http', 'stream_socket_client', null, array( 'remote' => $remote ), $capture_backtraces, self::$http_stack );
 			},
 			post: function( $obj, array $params, $retval, ?\Throwable $exception ) {
-				$threshold = self::$config->get( 'slow_http_threshold' );
-				return self::finish_http_operation( 'stream_socket_client', $threshold, $params, $exception, self::$http_stack );
+				return self::finish_operation( 'http', 'stream_socket_client', $params, $retval, $exception, self::$http_stack );
 			}
 		);
-	}
-
-	/**
-	 * Register directory operation hooks.
-	 *
-	 * @return void
-	 */
-	private static function register_directory_hooks() {
-		$operations = array( 'scandir', 'glob' );
-
-		foreach ( $operations as $operation ) {
-			\OpenTelemetry\Instrumentation\hook(
-				null,
-				$operation,
-				pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) use ( $operation ) {
-					// Check capture_backtraces dynamically so debug cookie changes are reflected.
-					$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-					return self::start_operation( 'directory', $operation, null, $params, $capture_backtraces, self::$dir_stack );
-				},
-				post: function( $obj, array $params, $retval, ?\Throwable $exception ) use ( $operation ) {
-					$threshold = self::$config->get( 'slow_dir_threshold' );
-					return self::finish_directory_operation( $operation, $threshold, $params, $retval, $exception, self::$dir_stack );
-				}
-			);
-		}
-	}
-
-	/**
-	 * Register serialization operation hooks.
-	 *
-	 * @return void
-	 */
-	private static function register_serialization_hooks() {
-		$operations = array( 'serialize', 'unserialize', 'json_encode', 'json_decode' );
-
-		foreach ( $operations as $operation ) {
-			\OpenTelemetry\Instrumentation\hook(
-				null,
-				$operation,
-				pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) use ( $operation ) {
-					// Check capture_backtraces dynamically so debug cookie changes are reflected.
-					$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-					return self::start_operation( 'serialization', $operation, null, null, $capture_backtraces, self::$serial_stack );
-				},
-				post: function( $obj, array $params, $retval, ?\Throwable $exception ) use ( $operation ) {
-					$threshold = self::$config->get( 'slow_serialization_threshold' );
-					return self::finish_serialization_operation( $operation, $threshold, $retval, $exception, self::$serial_stack );
-				}
-			);
-		}
-	}
-
-	/**
-	 * Register external process execution hooks.
-	 *
-	 * @return void
-	 */
-	private static function register_exec_hooks() {
-		$operations = array( 'exec', 'shell_exec', 'system', 'proc_open' );
-
-		foreach ( $operations as $operation ) {
-			\OpenTelemetry\Instrumentation\hook(
-				null,
-				$operation,
-				pre: function( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) use ( $operation ) {
-					// Check capture_backtraces dynamically so debug cookie changes are reflected.
-					$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
-					$command = $params[0] ?? '';
-					return self::start_operation( 'exec', $operation, null, array( 'command' => $command ), $capture_backtraces, self::$exec_stack );
-				},
-				post: function( $obj, array $params, $retval, ?\Throwable $exception ) use ( $operation ) {
-					$threshold = self::$config->get( 'slow_exec_threshold' );
-					return self::finish_exec_operation( $operation, $threshold, $exception, self::$exec_stack );
-				}
-			);
-		}
 	}
 
 	/**
@@ -348,7 +332,7 @@ class LowLevelInstrumentation {
 	 */
 	private static function register_wordpress_hook_hooks() {
 		$threshold          = self::$config->get( 'slow_hook_threshold', 0.05 );
-		$capture_backtraces = self::$config->is_enabled( 'capture_backtraces' );
+		$capture_backtraces = self::should_capture_backtraces();
 
 
 		// Hook call_user_func_array - used by WordPress WP_Hook::apply_filters().
@@ -449,12 +433,12 @@ class LowLevelInstrumentation {
 	/**
 	 * Start tracking an operation.
 	 *
-	 * @param string     $type Type of operation.
-	 * @param string     $operation Operation name.
+	 * @param string      $type Type of operation.
+	 * @param string      $operation Operation name.
 	 * @param string|null $query SQL query (for mysqli).
 	 * @param array|null  $params Operation parameters.
-	 * @param bool       $capture_backtraces Whether to capture backtraces.
-	 * @param array      $stack Stack array to track this operation.
+	 * @param bool        $capture_backtraces Whether to capture backtraces.
+	 * @param array       $stack Stack array to track this operation.
 	 * @return void
 	 */
 	private static function start_operation( $type, $operation, $query, $params, $capture_backtraces, &$stack ) {
@@ -473,42 +457,17 @@ class LowLevelInstrumentation {
 	}
 
 	/**
-	 * Finish mysqli operation tracking.
+	 * Unified operation finish handler.
 	 *
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @param \Throwable|null    $exception Exception if thrown.
-	 * @param array             $stack Stack array.
-	 * @return void
-	 */
-	private static function finish_mysqli_operation( $threshold, $exception, &$stack ) {
-		$key = self::pop_stack( $stack );
-		if ( ! $key || ! isset( self::$tracking_data[ $key ] ) ) {
-			return;
-		}
-
-		$data     = self::$tracking_data[ $key ];
-		$duration = ( hrtime( true ) - $data['start'] ) / 1e6; // Convert to milliseconds.
-		unset( self::$tracking_data[ $key ] );
-
-		self::track_stat( 'db.query', $duration, $duration >= $threshold );
-
-		if ( $duration >= $threshold ) {
-			self::create_query_span( $data['operation'], $data['query'], $duration, $data['backtrace'], $exception, $threshold );
-		}
-	}
-
-	/**
-	 * Finish I/O operation tracking.
-	 *
+	 * @param string          $type Operation type.
 	 * @param string          $operation Operation name.
-	 * @param float           $threshold Threshold in milliseconds.
 	 * @param array           $params Operation parameters.
 	 * @param mixed           $retval Return value.
 	 * @param \Throwable|null $exception Exception if thrown.
 	 * @param array           $stack Stack array.
 	 * @return void
 	 */
-	private static function finish_io_operation( $operation, $threshold, $params, $retval, $exception, &$stack ) {
+	private static function finish_operation( $type, $operation, $params, $retval, $exception, &$stack ) {
 		$key = self::pop_stack( $stack );
 		if ( ! $key || ! isset( self::$tracking_data[ $key ] ) ) {
 			return;
@@ -518,137 +477,37 @@ class LowLevelInstrumentation {
 		$duration = ( hrtime( true ) - $data['start'] ) / 1e6; // Convert to milliseconds.
 		unset( self::$tracking_data[ $key ] );
 
-		self::track_stat( 'io.' . $operation, $duration, $duration >= $threshold );
+		$threshold = self::get_threshold_for( $type );
 
+		// Track statistics.
+		$stat_category = $type === 'mysqli' ? 'db.query' : self::get_stat_category( $type, $operation );
+		self::track_stat( $stat_category, $duration, $duration >= $threshold );
+
+		// Create span if threshold exceeded.
 		if ( $duration >= $threshold ) {
-			self::create_io_span( $operation, $params, $duration, $data['backtrace'], $retval, $exception, $threshold );
+			self::create_span( $type, $operation, $data, $duration, $params, $retval, $exception, $threshold );
 		}
 	}
 
 	/**
-	 * Finish HTTP operation tracking.
+	 * Get stat category for operation.
 	 *
-	 * @param string          $operation Operation name.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @param array           $params Operation parameters.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param array           $stack Stack array.
-	 * @return void
+	 * @param string $type Operation type.
+	 * @param string $operation Operation name.
+	 * @return string
 	 */
-	private static function finish_http_operation( $operation, $threshold, $params, $exception, &$stack ) {
-		$key = self::pop_stack( $stack );
-		if ( ! $key || ! isset( self::$tracking_data[ $key ] ) ) {
-			return;
+	private static function get_stat_category( $type, $operation ) {
+		if ( $type === 'http' ) {
+			return 'http.request';
 		}
 
-		$data     = self::$tracking_data[ $key ];
-		$duration = ( hrtime( true ) - $data['start'] ) / 1e6; // Convert to milliseconds.
-
-		// Get HTTP info.
-		$http_code = null;
-		$url       = '';
-
-		if ( 'curl_exec' === $operation ) {
-			$ch        = $params[0] ?? null;
-			$http_code = $ch ? curl_getinfo( $ch, CURLINFO_HTTP_CODE ) : null;
-			$url       = $ch ? curl_getinfo( $ch, CURLINFO_EFFECTIVE_URL ) : ( $data['params']['url'] ?? '' );
-		} elseif ( 'fsockopen' === $operation ) {
-			$url = ( $data['params']['host'] ?? '' ) . ':' . ( $data['params']['port'] ?? 80 );
-		} elseif ( 'stream_socket_client' === $operation ) {
-			$url = $data['params']['remote'] ?? '';
-		} elseif ( 'curl_multi_exec' === $operation ) {
-			$url = 'multiple';
+		$config = self::OPERATION_CONFIG[ $type ] ?? null;
+		if ( ! $config ) {
+			return $type;
 		}
 
-		unset( self::$tracking_data[ $key ] );
-
-		self::track_stat( 'http.request', $duration, $duration >= $threshold );
-
-		if ( $duration >= $threshold ) {
-			self::create_http_span( $operation, $url, $duration, $data['backtrace'], $http_code, $exception, $threshold );
-		}
-	}
-
-	/**
-	 * Finish directory operation tracking.
-	 *
-	 * @param string          $operation Operation name.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @param array           $params Operation parameters.
-	 * @param mixed           $retval Return value.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param array           $stack Stack array.
-	 * @return void
-	 */
-	private static function finish_directory_operation( $operation, $threshold, $params, $retval, $exception, &$stack ) {
-		$key = self::pop_stack( $stack );
-		if ( ! $key || ! isset( self::$tracking_data[ $key ] ) ) {
-			return;
-		}
-
-		$data     = self::$tracking_data[ $key ];
-		$duration = ( hrtime( true ) - $data['start'] ) / 1e6; // Convert to milliseconds.
-		unset( self::$tracking_data[ $key ] );
-
-		self::track_stat( 'dir.' . $operation, $duration, $duration >= $threshold );
-
-		if ( $duration >= $threshold ) {
-			self::create_directory_span( $operation, $params, $duration, $data['backtrace'], $retval, $exception, $threshold );
-		}
-	}
-
-	/**
-	 * Finish serialization operation tracking.
-	 *
-	 * @param string          $operation Operation name.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @param mixed           $retval Return value.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param array           $stack Stack array.
-	 * @return void
-	 */
-	private static function finish_serialization_operation( $operation, $threshold, $retval, $exception, &$stack ) {
-		$key = self::pop_stack( $stack );
-		if ( ! $key || ! isset( self::$tracking_data[ $key ] ) ) {
-			return;
-		}
-
-		$data     = self::$tracking_data[ $key ];
-		$duration = ( hrtime( true ) - $data['start'] ) / 1e6; // Convert to milliseconds.
-		unset( self::$tracking_data[ $key ] );
-
-		self::track_stat( 'serialization.' . $operation, $duration, $duration >= $threshold );
-
-		if ( $duration >= $threshold ) {
-			self::create_serialization_span( $operation, $duration, $data['backtrace'], $retval, $exception, $threshold );
-		}
-	}
-
-	/**
-	 * Finish exec operation tracking.
-	 *
-	 * @param string          $operation Operation name.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param array           $stack Stack array.
-	 * @return void
-	 */
-	private static function finish_exec_operation( $operation, $threshold, $exception, &$stack ) {
-		$key = self::pop_stack( $stack );
-		if ( ! $key || ! isset( self::$tracking_data[ $key ] ) ) {
-			return;
-		}
-
-		$data     = self::$tracking_data[ $key ];
-		$duration = ( hrtime( true ) - $data['start'] ) / 1e6; // Convert to milliseconds.
-		$command  = $data['params']['command'] ?? '';
-		unset( self::$tracking_data[ $key ] );
-
-		self::track_stat( 'exec.' . $operation, $duration, $duration >= $threshold );
-
-		if ( $duration >= $threshold ) {
-			self::create_exec_span( $operation, $command, $duration, $data['backtrace'], $exception, $threshold );
-		}
+		$stat_category = $config['stat_category'];
+		return $stat_category . '.' . $operation;
 	}
 
 	/**
@@ -700,84 +559,150 @@ class LowLevelInstrumentation {
 	}
 
 	/**
-	 * Create a span for a slow query.
+	 * Create a span for a slow operation.
 	 *
+	 * @param string          $type Operation type.
 	 * @param string          $operation Operation name.
-	 * @param string          $query SQL query.
+	 * @param array           $data Tracking data.
 	 * @param float           $duration Duration in milliseconds.
-	 * @param string|null     $backtrace Backtrace string.
+	 * @param array           $params Operation parameters.
+	 * @param mixed           $retval Return value.
 	 * @param \Throwable|null $exception Exception if thrown.
 	 * @param float           $threshold Threshold in milliseconds.
 	 * @return void
 	 */
-	private static function create_query_span( $operation, $query, $duration, $backtrace, $exception, $threshold ) {
+	private static function create_span( $type, $operation, $data, $duration, $params, $retval, $exception, $threshold ) {
 		$tracer = Globals::tracerProvider()->getTracer( 'signoz-wordpress' );
 		$prefix = self::$config->get_attribute_prefix();
 
+		// Determine span kind.
+		$config    = self::OPERATION_CONFIG[ $type ] ?? null;
+		$span_kind = $config ? $config['span_kind'] : SpanKind::KIND_INTERNAL;
+
 		$span = $tracer->spanBuilder( $operation )
-			->setSpanKind( SpanKind::KIND_CLIENT )
+			->setSpanKind( $span_kind )
 			->setStartTimestamp( (int) ( ( microtime( true ) - ( $duration / 1000 ) ) * 1e9 ) )
 			->startSpan();
 
-		// Apply obfuscation if enabled, otherwise just sanitize.
-		$query_statement = self::$config->is_enabled( 'obfuscate_queries' )
-			? self::sanitize_query( self::obfuscate_query( $query ) )
-			: self::sanitize_query( $query );
-
-		$attributes = array(
-			$prefix . 'db.system'         => 'mysql',
-			$prefix . 'db.operation'      => self::extract_query_operation( $query ),
-			$prefix . 'db.statement'      => $query_statement,
-			$prefix . 'db.duration_ms'    => round( $duration, 2 ),
-			$prefix . 'slow_threshold_ms' => $threshold,
-		);
-
-		if ( $backtrace ) {
-			$attributes[ $prefix . 'code.backtrace' ] = $backtrace;
-		}
+		// Build attributes based on type.
+		$attributes = self::build_span_attributes( $type, $operation, $data, $duration, $params, $retval, $threshold, $prefix );
 
 		$span->setAttributes( $attributes );
 
+		// Handle exceptions and status.
 		if ( $exception ) {
 			$span->recordException( $exception );
 			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
+		} elseif ( $type === 'http' ) {
+			// Special handling for HTTP status codes.
+			$http_code = self::get_http_status_code( $operation, $params );
+			if ( $http_code && $http_code >= 500 ) {
+				$span->setStatus( StatusCode::STATUS_ERROR, "HTTP $http_code" );
+			} else {
+				$span->setStatus( StatusCode::STATUS_OK );
+			}
+		} else {
+			$span->setStatus( StatusCode::STATUS_OK );
 		}
 
 		$span->end();
 	}
 
 	/**
-	 * Create a span for a slow I/O operation.
+	 * Build span attributes based on operation type.
 	 *
-	 * @param string          $operation Operation name.
-	 * @param array           $params Operation parameters.
-	 * @param float           $duration Duration in milliseconds.
-	 * @param string|null     $backtrace Backtrace string.
-	 * @param mixed           $retval Return value.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @return void
+	 * @param string $type Operation type.
+	 * @param string $operation Operation name.
+	 * @param array  $data Tracking data.
+	 * @param float  $duration Duration in milliseconds.
+	 * @param array  $params Operation parameters.
+	 * @param mixed  $retval Return value.
+	 * @param float  $threshold Threshold in milliseconds.
+	 * @param string $prefix Attribute prefix.
+	 * @return array
 	 */
-	private static function create_io_span( $operation, $params, $duration, $backtrace, $retval, $exception, $threshold ) {
-		$tracer = Globals::tracerProvider()->getTracer( 'signoz-wordpress' );
-		$prefix = self::$config->get_attribute_prefix();
-
-		$span = $tracer->spanBuilder( $operation )
-			->setSpanKind( SpanKind::KIND_CLIENT )
-			->setStartTimestamp( (int) ( ( microtime( true ) - ( $duration / 1000 ) ) * 1e9 ) )
-			->startSpan();
-
+	private static function build_span_attributes( $type, $operation, $data, $duration, $params, $retval, $threshold, $prefix ) {
 		$attributes = array(
-			$prefix . 'io.operation'      => $operation,
-			$prefix . 'io.duration_ms'    => round( $duration, 2 ),
 			$prefix . 'slow_threshold_ms' => $threshold,
 		);
 
-		if ( $backtrace ) {
-			$attributes[ $prefix . 'code.backtrace' ] = $backtrace;
+		// Add backtrace if available.
+		if ( $data['backtrace'] ) {
+			$attributes[ $prefix . 'code.backtrace' ] = $data['backtrace'];
 		}
 
-		// Add operation-specific attributes.
+		// Type-specific attributes.
+		switch ( $type ) {
+			case 'mysqli':
+				$query = $data['query'] ?? '';
+
+				// Apply obfuscation if enabled, otherwise just sanitize.
+				$query_statement = self::$config->is_enabled( 'obfuscate_queries' )
+					? self::sanitize_query( self::obfuscate_query( $query ) )
+					: self::sanitize_query( $query );
+
+				$attributes[ $prefix . 'db.system' ]      = 'mysql';
+				$attributes[ $prefix . 'db.operation' ]   = self::extract_query_operation( $query );
+				$attributes[ $prefix . 'db.statement' ]   = $query_statement;
+				$attributes[ $prefix . 'db.duration_ms' ] = round( $duration, 2 );
+				break;
+
+			case 'io':
+				$attributes[ $prefix . 'io.operation' ]   = $operation;
+				$attributes[ $prefix . 'io.duration_ms' ] = round( $duration, 2 );
+				$attributes                               = array_merge( $attributes, self::get_io_attributes( $operation, $params, $retval, $prefix ) );
+				break;
+
+			case 'http':
+				$url       = self::get_http_url( $operation, $params, $data );
+				$http_code = self::get_http_status_code( $operation, $params );
+
+				$attributes[ $prefix . 'http.operation' ]   = $operation;
+				$attributes[ $prefix . 'http.url' ]         = $url;
+				$attributes[ $prefix . 'http.duration_ms' ] = round( $duration, 2 );
+				if ( $http_code ) {
+					$attributes[ $prefix . 'http.status_code' ] = $http_code;
+				}
+				break;
+
+			case 'directory':
+				$attributes[ $prefix . 'dir.operation' ]   = $operation;
+				$attributes[ $prefix . 'dir.duration_ms' ] = round( $duration, 2 );
+				$attributes                                = array_merge( $attributes, self::get_directory_attributes( $operation, $params, $retval, $prefix ) );
+				break;
+
+			case 'serialization':
+				$attributes[ $prefix . 'serialization.operation' ]   = $operation;
+				$attributes[ $prefix . 'serialization.duration_ms' ] = round( $duration, 2 );
+				if ( is_string( $retval ) ) {
+					$attributes[ $prefix . 'serialization.result_bytes' ] = strlen( $retval );
+				}
+				break;
+
+			case 'exec':
+				$command                                 = $data['params']['command'] ?? '';
+				$sanitized_command                       = strlen( $command ) > 200 ? substr( $command, 0, 200 ) . '...' : $command;
+				$attributes[ $prefix . 'exec.operation' ]   = $operation;
+				$attributes[ $prefix . 'exec.command' ]     = $sanitized_command;
+				$attributes[ $prefix . 'exec.duration_ms' ] = round( $duration, 2 );
+				break;
+		}
+
+		return $attributes;
+	}
+
+	/**
+	 * Get I/O operation attributes.
+	 *
+	 * @param string $operation Operation name.
+	 * @param array  $params Operation parameters.
+	 * @param mixed  $retval Return value.
+	 * @param string $prefix Attribute prefix.
+	 * @return array
+	 */
+	private static function get_io_attributes( $operation, $params, $retval, $prefix ) {
+		$attributes = array();
+
 		switch ( $operation ) {
 			case 'fopen':
 				$attributes[ $prefix . 'io.file.path' ] = $params[0] ?? '';
@@ -816,98 +741,21 @@ class LowLevelInstrumentation {
 				break;
 		}
 
-		$span->setAttributes( $attributes );
-
-		if ( $exception ) {
-			$span->recordException( $exception );
-			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
-		}
-
-		$span->end();
+		return $attributes;
 	}
 
 	/**
-	 * Create a span for a slow HTTP operation.
+	 * Get directory operation attributes.
 	 *
-	 * @param string          $operation Operation name.
-	 * @param string          $url URL or host:port.
-	 * @param float           $duration Duration in milliseconds.
-	 * @param string|null     $backtrace Backtrace string.
-	 * @param int|null        $http_code HTTP status code.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @return void
+	 * @param string $operation Operation name.
+	 * @param array  $params Operation parameters.
+	 * @param mixed  $retval Return value.
+	 * @param string $prefix Attribute prefix.
+	 * @return array
 	 */
-	private static function create_http_span( $operation, $url, $duration, $backtrace, $http_code, $exception, $threshold ) {
-		$tracer = Globals::tracerProvider()->getTracer( 'signoz-wordpress' );
-		$prefix = self::$config->get_attribute_prefix();
+	private static function get_directory_attributes( $operation, $params, $retval, $prefix ) {
+		$attributes = array();
 
-		$span = $tracer->spanBuilder( $operation )
-			->setSpanKind( SpanKind::KIND_CLIENT )
-			->setStartTimestamp( (int) ( ( microtime( true ) - ( $duration / 1000 ) ) * 1e9 ) )
-			->startSpan();
-
-		$attributes = array(
-			$prefix . 'http.operation'    => $operation,
-			$prefix . 'http.url'          => $url,
-			$prefix . 'http.duration_ms'  => round( $duration, 2 ),
-			$prefix . 'slow_threshold_ms' => $threshold,
-		);
-
-		if ( $http_code ) {
-			$attributes[ $prefix . 'http.status_code' ] = $http_code;
-		}
-
-		if ( $backtrace ) {
-			$attributes[ $prefix . 'code.backtrace' ] = $backtrace;
-		}
-
-		$span->setAttributes( $attributes );
-
-		if ( $exception ) {
-			$span->recordException( $exception );
-			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
-		} elseif ( $http_code && $http_code >= 500 ) {
-			$span->setStatus( StatusCode::STATUS_ERROR, "HTTP $http_code" );
-		} else {
-			$span->setStatus( StatusCode::STATUS_OK );
-		}
-
-		$span->end();
-	}
-
-	/**
-	 * Create a span for a slow directory operation.
-	 *
-	 * @param string          $operation Operation name.
-	 * @param array           $params Operation parameters.
-	 * @param float           $duration Duration in milliseconds.
-	 * @param string|null     $backtrace Backtrace string.
-	 * @param mixed           $retval Return value.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @return void
-	 */
-	private static function create_directory_span( $operation, $params, $duration, $backtrace, $retval, $exception, $threshold ) {
-		$tracer = Globals::tracerProvider()->getTracer( 'signoz-wordpress' );
-		$prefix = self::$config->get_attribute_prefix();
-
-		$span = $tracer->spanBuilder( $operation )
-			->setSpanKind( SpanKind::KIND_INTERNAL )
-			->setStartTimestamp( (int) ( ( microtime( true ) - ( $duration / 1000 ) ) * 1e9 ) )
-			->startSpan();
-
-		$attributes = array(
-			$prefix . 'dir.operation'     => $operation,
-			$prefix . 'dir.duration_ms'   => round( $duration, 2 ),
-			$prefix . 'slow_threshold_ms' => $threshold,
-		);
-
-		if ( $backtrace ) {
-			$attributes[ $prefix . 'code.backtrace' ] = $backtrace;
-		}
-
-		// Add operation-specific attributes.
 		switch ( $operation ) {
 			case 'scandir':
 				$attributes[ $prefix . 'dir.path' ]  = $params[0] ?? '';
@@ -919,108 +767,46 @@ class LowLevelInstrumentation {
 				break;
 		}
 
-		$span->setAttributes( $attributes );
-
-		if ( $exception ) {
-			$span->recordException( $exception );
-			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
-		} else {
-			$span->setStatus( StatusCode::STATUS_OK );
-		}
-
-		$span->end();
+		return $attributes;
 	}
 
 	/**
-	 * Create a span for a slow serialization operation.
+	 * Get HTTP URL from operation data.
 	 *
-	 * @param string          $operation Operation name.
-	 * @param float           $duration Duration in milliseconds.
-	 * @param string|null     $backtrace Backtrace string.
-	 * @param mixed           $retval Return value.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @return void
+	 * @param string $operation Operation name.
+	 * @param array  $params Operation parameters.
+	 * @param array  $data Tracking data.
+	 * @return string
 	 */
-	private static function create_serialization_span( $operation, $duration, $backtrace, $retval, $exception, $threshold ) {
-		$tracer = Globals::tracerProvider()->getTracer( 'signoz-wordpress' );
-		$prefix = self::$config->get_attribute_prefix();
-
-		$span = $tracer->spanBuilder( $operation )
-			->setSpanKind( SpanKind::KIND_INTERNAL )
-			->setStartTimestamp( (int) ( ( microtime( true ) - ( $duration / 1000 ) ) * 1e9 ) )
-			->startSpan();
-
-		$attributes = array(
-			$prefix . 'serialization.operation'   => $operation,
-			$prefix . 'serialization.duration_ms' => round( $duration, 2 ),
-			$prefix . 'slow_threshold_ms'         => $threshold,
-		);
-
-		if ( is_string( $retval ) ) {
-			$attributes[ $prefix . 'serialization.result_bytes' ] = strlen( $retval );
+	private static function get_http_url( $operation, $params, $data ) {
+		switch ( $operation ) {
+			case 'curl_exec':
+				$ch = $params[0] ?? null;
+				return $ch ? curl_getinfo( $ch, CURLINFO_EFFECTIVE_URL ) : ( $data['params']['url'] ?? '' );
+			case 'fsockopen':
+				return ( $data['params']['host'] ?? '' ) . ':' . ( $data['params']['port'] ?? 80 );
+			case 'stream_socket_client':
+				return $data['params']['remote'] ?? '';
+			case 'curl_multi_exec':
+				return 'multiple';
+			default:
+				return '';
 		}
-
-		if ( $backtrace ) {
-			$attributes[ $prefix . 'code.backtrace' ] = $backtrace;
-		}
-
-		$span->setAttributes( $attributes );
-
-		if ( $exception ) {
-			$span->recordException( $exception );
-			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
-		} else {
-			$span->setStatus( StatusCode::STATUS_OK );
-		}
-
-		$span->end();
 	}
 
 	/**
-	 * Create a span for a slow exec operation.
+	 * Get HTTP status code from operation.
 	 *
-	 * @param string          $operation Operation name.
-	 * @param string          $command Command string.
-	 * @param float           $duration Duration in milliseconds.
-	 * @param string|null     $backtrace Backtrace string.
-	 * @param \Throwable|null $exception Exception if thrown.
-	 * @param float           $threshold Threshold in milliseconds.
-	 * @return void
+	 * @param string $operation Operation name.
+	 * @param array  $params Operation parameters.
+	 * @return int|null
 	 */
-	private static function create_exec_span( $operation, $command, $duration, $backtrace, $exception, $threshold ) {
-		$tracer = Globals::tracerProvider()->getTracer( 'signoz-wordpress' );
-		$prefix = self::$config->get_attribute_prefix();
-
-		$span = $tracer->spanBuilder( $operation )
-			->setSpanKind( SpanKind::KIND_INTERNAL )
-			->setStartTimestamp( (int) ( ( microtime( true ) - ( $duration / 1000 ) ) * 1e9 ) )
-			->startSpan();
-
-		// Sanitize command.
-		$sanitized_command = strlen( $command ) > 200 ? substr( $command, 0, 200 ) . '...' : $command;
-
-		$attributes = array(
-			$prefix . 'exec.operation'    => $operation,
-			$prefix . 'exec.command'      => $sanitized_command,
-			$prefix . 'exec.duration_ms'  => round( $duration, 2 ),
-			$prefix . 'slow_threshold_ms' => $threshold,
-		);
-
-		if ( $backtrace ) {
-			$attributes[ $prefix . 'code.backtrace' ] = $backtrace;
+	private static function get_http_status_code( $operation, $params ) {
+		if ( 'curl_exec' === $operation ) {
+			$ch = $params[0] ?? null;
+			return $ch ? curl_getinfo( $ch, CURLINFO_HTTP_CODE ) : null;
 		}
-
-		$span->setAttributes( $attributes );
-
-		if ( $exception ) {
-			$span->recordException( $exception );
-			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
-		} else {
-			$span->setStatus( StatusCode::STATUS_OK );
-		}
-
-		$span->end();
+		return null;
 	}
 
 	/**
@@ -1219,14 +1005,14 @@ class LowLevelInstrumentation {
 		$query = preg_replace( '/"(?:[^"\\\\]|\\\\.)*"/', '?', $query );
 
 		// Replace numeric values (integers and floats) with ?
-		// Match numbers not part of identifiers (preceded/followed by word boundary or specific chars)
+		// Match numbers not part of identifiers (preceded/followed by word boundary or specific chars).
 		$query = preg_replace( '/\b\d+\.?\d*\b/', '?', $query );
 
 		// Replace NULL with ?
 		$query = preg_replace( '/\bNULL\b/i', '?', $query );
 
 		// Clean up multiple consecutive ? with single ?
-		// This handles cases like IN (?, ?, ?) which could become IN (?)
+		// This handles cases like IN (?, ?, ?) which could become IN (?).
 		$query = preg_replace( '/\(\s*\?\s*(?:,\s*\?\s*)+\)/', '(?)', $query );
 
 		return trim( $query );
@@ -1236,7 +1022,7 @@ class LowLevelInstrumentation {
 	 * Track statistics for an operation.
 	 *
 	 * @param string $category Operation category.
-	 * @param float           $duration Duration in milliseconds.
+	 * @param float  $duration Duration in milliseconds.
 	 * @param bool   $is_slow Whether exceeded threshold.
 	 * @return void
 	 */
