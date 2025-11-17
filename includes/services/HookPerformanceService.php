@@ -250,15 +250,17 @@ class HookPerformanceService {
 			// Execute original callback.
 			$result = is_callable( $callback ) ? call_user_func_array( $callback, $args ) : $args[0] ?? null;
 
-			$duration = ( hrtime( true ) - $start_time ) / 1e9;
+			// Calculate duration in milliseconds.
+			$duration_ms = ( hrtime( true ) - $start_time ) / 1e6;
 
 			// Track statistics.
-			$threshold = $this->config->get( 'slow_hook_threshold', 0.1 );
-			$this->track_hook_stat( $hook, $duration, $duration >= $threshold );
+			// Config stores threshold in milliseconds.
+			$threshold_ms = $this->config->get( 'slow_hook_threshold', 100 );
+			$this->track_hook_stat( $hook, $duration_ms / 1000, $duration_ms >= $threshold_ms );
 
 			// Create span if slow.
-			if ( $duration >= $threshold ) {
-				$this->create_hook_span( $hook, $duration, $backtrace );
+			if ( $duration_ms >= $threshold_ms ) {
+				$this->create_hook_span( $hook, $duration_ms / 1000, $backtrace );
 			}
 
 			return $result;
