@@ -247,6 +247,11 @@ class Plugin {
 			new Services\HookPerformanceService( $this->span_manager, $this->config );
 		}
 
+		// Cron performance tracking - track slow cron tasks.
+		if ( $this->config->is_enabled( 'cron_tracking' ) ) {
+			new Services\CronPerformanceService( $this->span_manager, $this->config );
+		}
+
 		// Low-level instrumentation (enabled by default, but backtrace disabled).
 		// Only register if early instrumentation wasn't already registered from wp-config.php.
 		if ( $this->config->is_enabled( 'low_level_instrumentation' ) ) {

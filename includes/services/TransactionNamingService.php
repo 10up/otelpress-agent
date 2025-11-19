@@ -32,7 +32,9 @@ class TransactionNamingService {
 		$this->span_manager = $span_manager;
 
 		// Hook into WordPress routing
-		if ( is_admin() ) {
+		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
+			add_action( 'plugins_loaded', [ $this, 'set_cron_transaction' ], 10 );
+		} elseif ( is_admin() ) {
 			add_action( 'admin_init', [ $this, 'set_admin_transaction' ], 10 );
 		} else {
 			add_action( 'template_redirect', [ $this, 'set_frontend_transaction' ], 10 );
@@ -279,5 +281,22 @@ class TransactionNamingService {
 		$route = strtok( $route, '?' );
 
 		return $route;
+	}
+
+	/**
+	 * Set transaction name for cron requests
+	 */
+	public function set_cron_transaction() {
+		// Default cron transaction name
+		$transaction = 'WordPress: Cron Run';
+
+		/**
+		 * Filter the cron transaction name
+		 *
+		 * @param string $transaction Transaction name
+		 */
+		$transaction = apply_filters( 'wp_otel_cron_transaction_name', $transaction );
+
+		$this->span_manager->update_span_name( $transaction );
 	}
 }

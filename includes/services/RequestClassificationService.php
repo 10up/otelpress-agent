@@ -69,6 +69,8 @@ class RequestClassificationService {
 		// Add additional context based on request type
 		if ( $request_type === 'ajax' ) {
 			$attributes[ $prefix . 'wp.ajax.action' ] = $this->get_ajax_action();
+		} elseif ( $request_type === 'cron' ) {
+			$attributes[ $prefix . 'wp.cron.execution_method' ] = $this->get_cron_execution_method();
 		}
 
 		/**
@@ -93,13 +95,17 @@ class RequestClassificationService {
 			return 'ajax';
 		}
 
-		// Check for cron
+		// Check for cron (both wp-cron.php and WP-CLI cron commands)
 		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
 			return 'cron';
 		}
 
 		// Check for WP-CLI
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			// Check if this is a cron-related CLI command
+			if ( $this->is_cli_cron_command() ) {
+				return 'cron';
+			}
 			return 'cli';
 		}
 
@@ -120,6 +126,31 @@ class RequestClassificationService {
 
 		// Default to web request
 		return 'web';
+	}
+
+	/**
+	 * Check if current WP-CLI command is a cron command.
+	 *
+	 * @return bool True if CLI cron command.
+	 */
+	private function is_cli_cron_command() {
+		if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
+			$args = implode( ' ', $_SERVER['argv'] );
+			return strpos( $args, 'cron' ) !== false;
+		}
+		return false;
+	}
+
+	/**
+	 * Get the cron execution method (wp-cron.php or WP-CLI).
+	 *
+	 * @return string Execution method.
+	 */
+	private function get_cron_execution_method() {
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			return 'wp-cli';
+		}
+		return 'wp-cron.php';
 	}
 
 	/**

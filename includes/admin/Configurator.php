@@ -94,10 +94,14 @@ class Configurator {
 				'slow_serialization_threshold' => $this->config->get( 'slow_serialization_threshold' ),
 				'slow_exec_threshold'          => $this->config->get( 'slow_exec_threshold' ),
 				'slow_hook_threshold'          => $this->config->get( 'slow_hook_threshold' ),
+				'slow_cron_threshold'          => $this->config->get( 'slow_cron_threshold' ),
 			),
 			'hooks'      => array(
 				'trace_all_slow_hooks' => $this->config->get( 'trace_all_slow_hooks' ),
 				'max_hook_spans'       => $this->config->get( 'max_hook_spans' ),
+			),
+			'cron'       => array(
+				'max_cron_spans' => $this->config->get( 'max_cron_spans' ),
 			),
 		);
 
@@ -165,6 +169,13 @@ class Configurator {
 			$sanitized['hooks'] = array(
 				'trace_all_slow_hooks' => isset( $settings['hooks']['trace_all_slow_hooks'] ) ? (bool) $settings['hooks']['trace_all_slow_hooks'] : true,
 				'max_hook_spans'       => isset( $settings['hooks']['max_hook_spans'] ) ? absint( $settings['hooks']['max_hook_spans'] ) : 20,
+			);
+		}
+
+		// Cron config.
+		if ( isset( $settings['cron'] ) && is_array( $settings['cron'] ) ) {
+			$sanitized['cron'] = array(
+				'max_cron_spans' => isset( $settings['cron']['max_cron_spans'] ) ? absint( $settings['cron']['max_cron_spans'] ) : 50,
 			);
 		}
 
@@ -336,6 +347,9 @@ class Configurator {
 						hooks: {
 							trace_all_slow_hooks: $('input[name=\"opa_trace_all_slow_hooks\"]').is(':checked'),
 							max_hook_spans: parseInt($('input[name=\"opa_max_hook_spans\"]').val())
+						},
+						cron: {
+							max_cron_spans: parseInt($('input[name=\"opa_max_cron_spans\"]').val())
 						}
 					};
 
@@ -456,6 +470,9 @@ class Configurator {
 						hooks: {
 							trace_all_slow_hooks: $('input[name=\"opa_trace_all_slow_hooks\"]').is(':checked'),
 							max_hook_spans: parseInt($('input[name=\"opa_max_hook_spans\"]').val())
+						},
+						cron: {
+							max_cron_spans: parseInt($('input[name=\"opa_max_cron_spans\"]').val())
 						}
 					};
 
@@ -518,6 +535,11 @@ class Configurator {
 								if (config.hooks) {
 									$('input[name=\"opa_trace_all_slow_hooks\"]').prop('checked', config.hooks.trace_all_slow_hooks || false);
 									$('input[name=\"opa_max_hook_spans\"]').val(config.hooks.max_hook_spans || 20);
+								}
+
+								// Populate cron
+								if (config.cron) {
+									$('input[name=\"opa_max_cron_spans\"]').val(config.cron.max_cron_spans || 50);
 								}
 
 								// Update hidden field with loaded config
@@ -648,6 +670,7 @@ class Configurator {
 			'transaction_naming'          => true,
 			'error_tracking'              => true,
 			'hook_tracing'                => true,
+			'cron_tracking'               => true,
 			'low_level_instrumentation'   => true,
 			'obfuscate_queries'           => true,
 			'template_tracking'           => false,
@@ -693,6 +716,7 @@ class Configurator {
 			'slow_serialization_threshold' => 200,
 			'slow_exec_threshold'         => 500,
 			'slow_hook_threshold'         => 100,
+			'slow_cron_threshold'         => 1000,
 		);
 
 		if ( isset( $config['thresholds'] ) && is_array( $config['thresholds'] ) ) {
@@ -732,6 +756,20 @@ class Configurator {
 					$has_config = true;
 				}
 				$lines[] = "define( 'WP_OTEL_MAX_HOOK_SPANS', " . (int) $config['hooks']['max_hook_spans'] . ' );';
+			}
+		}
+
+		// Cron config.
+		if ( isset( $config['cron'] ) && is_array( $config['cron'] ) ) {
+			$added_cron = false;
+			if ( isset( $config['cron']['max_cron_spans'] ) && 50 !== (int) $config['cron']['max_cron_spans'] ) {
+				if ( ! $added_cron ) {
+					$lines[] = '';
+					$lines[] = '// Cron Tracking';
+					$added_cron = true;
+					$has_config = true;
+				}
+				$lines[] = "define( 'WP_OTEL_MAX_CRON_SPANS', " . (int) $config['cron']['max_cron_spans'] . ' );';
 			}
 		}
 
@@ -817,10 +855,14 @@ class Configurator {
 				'slow_serialization_threshold' => $this->config->get( 'slow_serialization_threshold' ),
 				'slow_exec_threshold'          => $this->config->get( 'slow_exec_threshold' ),
 				'slow_hook_threshold'          => $this->config->get( 'slow_hook_threshold' ),
+				'slow_cron_threshold'          => $this->config->get( 'slow_cron_threshold' ),
 			),
 			'hooks'      => array(
 				'trace_all_slow_hooks' => $this->config->get( 'trace_all_slow_hooks' ),
 				'max_hook_spans'       => $this->config->get( 'max_hook_spans' ),
+			),
+			'cron'       => array(
+				'max_cron_spans' => $this->config->get( 'max_cron_spans' ),
 			),
 		);
 	}
@@ -916,6 +958,15 @@ class Configurator {
 							<?php esc_html_e( 'Hook Tracing', 'otelpress-agent' ); ?>
 						</label>
 						<p class="description"><?php esc_html_e( 'Create spans for slow WordPress hooks', 'otelpress-agent' ); ?></p>
+					</div>
+
+					<div class="opa-configurator-field">
+						<label>
+							<input type="checkbox" name="opa_feature_cron_tracking" value="1"
+								<?php checked( ! empty( $config['features']['cron_tracking'] ) ); ?>>
+							<?php esc_html_e( 'Cron Tracking', 'otelpress-agent' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Track cron jobs with separate service name', 'otelpress-agent' ); ?></p>
 					</div>
 
 					<div class="opa-configurator-field">
@@ -1088,6 +1139,14 @@ class Configurator {
 							step="1" min="0" class="small-text">
 						<span class="description"><?php esc_html_e( 'ms (WordPress hooks)', 'otelpress-agent' ); ?></span>
 					</div>
+
+					<div class="opa-configurator-field">
+						<label for="opa_threshold_slow_cron_threshold"><?php esc_html_e( 'Slow Cron Task', 'otelpress-agent' ); ?></label>
+						<input type="number" name="opa_threshold_slow_cron_threshold" id="opa_threshold_slow_cron_threshold"
+							value="<?php echo esc_attr( $config['thresholds']['slow_cron_threshold'] ?? 1000 ); ?>"
+							step="1" min="0" class="small-text">
+						<span class="description"><?php esc_html_e( 'ms (Cron tasks)', 'otelpress-agent' ); ?></span>
+					</div>
 				</div>
 			</div>
 
@@ -1110,6 +1169,19 @@ class Configurator {
 						value="<?php echo esc_attr( $config['hooks']['max_hook_spans'] ?? 20 ); ?>"
 						min="1" class="small-text">
 					<p class="description"><?php esc_html_e( 'Maximum number of hook spans per request', 'otelpress-agent' ); ?></p>
+				</div>
+			</div>
+
+			<!-- Cron Tracking -->
+			<div class="opa-configurator-section">
+				<h3><?php esc_html_e( 'Cron Tracking Configuration', 'otelpress-agent' ); ?></h3>
+
+				<div class="opa-configurator-field">
+					<label for="opa_max_cron_spans"><?php esc_html_e( 'Max Cron Spans', 'otelpress-agent' ); ?></label>
+					<input type="number" name="opa_max_cron_spans" id="opa_max_cron_spans"
+						value="<?php echo esc_attr( $config['cron']['max_cron_spans'] ?? 50 ); ?>"
+						min="1" class="small-text">
+					<p class="description"><?php esc_html_e( 'Maximum number of cron task spans per execution', 'otelpress-agent' ); ?></p>
 				</div>
 			</div>
 

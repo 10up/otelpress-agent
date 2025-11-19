@@ -41,6 +41,7 @@ class Config {
 	private static $defaults = array(
 		// Core OpenTelemetry settings.
 		'service_name'                => 'wordpress-site',
+		'cron_service_name'           => 'wordpress-cron',
 		'endpoint'                    => 'http://localhost:4318',
 		'attribute_prefix'            => 'opa.',
 		// Thresholds (in milliseconds).
@@ -51,11 +52,14 @@ class Config {
 		'slow_serialization_threshold' => 200,
 		'slow_exec_threshold'         => 500,
 		'slow_hook_threshold'         => 100,
+		'slow_cron_threshold'         => 1000,
 		// Hook tracing configuration.
 		// Note: When trace_all_slow_hooks is enabled, all deprecation error triggers are suppressed
 		// (functions, hooks, arguments, files) to prevent E_USER_DEPRECATED errors from cluttering logs.
 		'trace_all_slow_hooks'        => true,
 		'max_hook_spans'              => 20,
+		// Cron tracing configuration.
+		'max_cron_spans'              => 50,
 	);
 
 	/**
@@ -69,6 +73,7 @@ class Config {
 		'transaction_naming'          => true,
 		'error_tracking'              => true,
 		'hook_tracing'                => true,
+		'cron_tracking'               => true,
 		'low_level_instrumentation'   => true,
 		'obfuscate_queries'           => true,
 		// Disabled by default - not critical for performance tracking.
@@ -104,16 +109,18 @@ class Config {
 	 */
 	private function initialize_defaults() {
 		// Core OpenTelemetry settings.
-		$this->config['service_name']   = $this->get_constant( 'WP_OTEL_SERVICE_NAME', self::$defaults['service_name'] );
-		$this->config['endpoint']       = $this->get_constant( 'WP_OTEL_ENDPOINT', self::$defaults['endpoint'] );
-		$this->config['environment']    = $this->extract_environment();
-		$this->config['attribute_prefix'] = $this->get_constant( 'WP_OTEL_ATTRIBUTE_PREFIX', self::$defaults['attribute_prefix'] );
+		$this->config['service_name']      = $this->get_constant( 'WP_OTEL_SERVICE_NAME', self::$defaults['service_name'] );
+		$this->config['cron_service_name'] = $this->get_constant( 'WP_OTEL_CRON_SERVICE_NAME', self::$defaults['cron_service_name'] );
+		$this->config['endpoint']          = $this->get_constant( 'WP_OTEL_ENDPOINT', self::$defaults['endpoint'] );
+		$this->config['environment']       = $this->extract_environment();
+		$this->config['attribute_prefix']  = $this->get_constant( 'WP_OTEL_ATTRIBUTE_PREFIX', self::$defaults['attribute_prefix'] );
 
 		// Feature flags - minimal overhead for performance observability.
 		// Essential features for identifying slow pages/queries/functions.
 		$this->features['transaction_naming']   = $this->get_constant( 'WP_OTEL_ENABLE_TRANSACTION_NAMING', self::$feature_defaults['transaction_naming'] );
 		$this->features['error_tracking']       = $this->get_constant( 'WP_OTEL_ENABLE_ERROR_TRACKING', self::$feature_defaults['error_tracking'] );
 		$this->features['hook_tracing']         = $this->get_constant( 'WP_OTEL_ENABLE_HOOK_TRACING', self::$feature_defaults['hook_tracing'] );
+		$this->features['cron_tracking']        = $this->get_constant( 'WP_OTEL_ENABLE_CRON_TRACKING', self::$feature_defaults['cron_tracking'] );
 		$this->features['low_level_instrumentation'] = $this->get_constant( 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION', self::$feature_defaults['low_level_instrumentation'] );
 		$this->features['obfuscate_queries']    = $this->get_constant( 'WP_OTEL_OBFUSCATE_QUERIES', self::$feature_defaults['obfuscate_queries'] );
 
@@ -141,11 +148,15 @@ class Config {
 		$this->config['slow_serialization_threshold'] = $this->get_constant( 'WP_OTEL_SLOW_SERIALIZATION_THRESHOLD', self::$defaults['slow_serialization_threshold'] );
 		$this->config['slow_exec_threshold']          = $this->get_constant( 'WP_OTEL_SLOW_EXEC_THRESHOLD', self::$defaults['slow_exec_threshold'] );
 		$this->config['slow_hook_threshold']          = $this->get_constant( 'WP_OTEL_SLOW_HOOK_THRESHOLD', self::$defaults['slow_hook_threshold'] );
+		$this->config['slow_cron_threshold']          = $this->get_constant( 'WP_OTEL_SLOW_CRON_THRESHOLD', self::$defaults['slow_cron_threshold'] );
 
 		// Hook tracing configuration - auto-trace slow hooks, limit spans per request.
 		$this->config['trace_all_slow_hooks']         = $this->get_constant( 'WP_OTEL_TRACE_ALL_SLOW_HOOKS', self::$defaults['trace_all_slow_hooks'] );
 		$this->config['max_hook_spans']               = $this->get_constant( 'WP_OTEL_MAX_HOOK_SPANS', self::$defaults['max_hook_spans'] );
 		$this->config['traced_hooks']                 = $this->get_traced_hooks();
+
+		// Cron tracing configuration - auto-trace slow cron tasks, limit spans per request.
+		$this->config['max_cron_spans']               = $this->get_constant( 'WP_OTEL_MAX_CRON_SPANS', self::$defaults['max_cron_spans'] );
 
 		// Apply debug cookie overrides if present.
 		// This allows admins to temporarily override configuration for debugging.
@@ -278,6 +289,15 @@ class Config {
 	 */
 	public function get_service_name() {
 		return $this->config['service_name'];
+	}
+
+	/**
+	 * Get OpenTelemetry cron service name.
+	 *
+	 * @return string
+	 */
+	public function get_cron_service_name() {
+		return $this->config['cron_service_name'];
 	}
 
 	/**

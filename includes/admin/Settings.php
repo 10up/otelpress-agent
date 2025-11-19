@@ -867,6 +867,13 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 		<p><?php esc_html_e( 'Configure how WordPress hooks are traced:', 'otelpress-agent' ); ?></p>
 		<?php
 		$this->render_hook_config();
+
+		// Render Cron Tracing section.
+		?>
+		<h3 style="margin-top: 30px;"><?php esc_html_e( 'Cron Tracking Configuration', 'otelpress-agent' ); ?></h3>
+		<p><?php esc_html_e( 'Configure how WordPress cron jobs are tracked:', 'otelpress-agent' ); ?></p>
+		<?php
+		$this->render_cron_config();
 	}
 
 	/**
@@ -886,6 +893,14 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 				'description' => __( 'Name of your WordPress service in traces', 'otelpress-agent' ),
 				'is_default' => ! defined( 'WP_OTEL_SERVICE_NAME' ),
 				'default_value' => $this->config->get_default( 'service_name' ),
+			],
+			[
+				'label' => __( 'Cron Service Name', 'otelpress-agent' ),
+				'key' => 'WP_OTEL_CRON_SERVICE_NAME',
+				'value' => $this->config->get_cron_service_name(),
+				'description' => __( 'Separate service name for cron jobs in traces', 'otelpress-agent' ),
+				'is_default' => ! defined( 'WP_OTEL_CRON_SERVICE_NAME' ),
+				'default_value' => $this->config->get_default( 'cron_service_name' ),
 			],
 			[
 				'label' => __( 'OTLP Endpoint', 'otelpress-agent' ),
@@ -1011,6 +1026,11 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 				'key' => 'WP_OTEL_ENABLE_HOOK_TRACING',
 				'description' => __( 'Create spans for slow WordPress hooks', 'otelpress-agent' ),
 			],
+			'cron_tracking' => [
+				'label' => __( 'Cron Tracking', 'otelpress-agent' ),
+				'key' => 'WP_OTEL_ENABLE_CRON_TRACKING',
+				'description' => __( 'Track cron jobs with separate service name and create spans for slow tasks', 'otelpress-agent' ),
+			],
 			'low_level_instrumentation' => [
 				'label' => __( 'Low-Level Instrumentation', 'otelpress-agent' ),
 				'key' => 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION',
@@ -1126,6 +1146,14 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 				'description' => __( 'WordPress hook execution', 'otelpress-agent' ),
 				'is_default' => ! defined( 'WP_OTEL_SLOW_HOOK_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_hook_threshold' ),
+			],
+			[
+				'label' => __( 'Slow Cron Task', 'otelpress-agent' ),
+				'key' => 'WP_OTEL_SLOW_CRON_THRESHOLD',
+				'value' => $this->config->get( 'slow_cron_threshold' ),
+				'description' => __( 'Cron job execution', 'otelpress-agent' ),
+				'is_default' => ! defined( 'WP_OTEL_SLOW_CRON_THRESHOLD' ),
+				'default_value' => $this->config->get_default( 'slow_cron_threshold' ),
 			],
 		];
 
@@ -1306,6 +1334,52 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 				<td><code class="opa-config-key">WP_OTEL_MAX_HOOK_SPANS</code></td>
 			</tr>
 		</table>
+		<?php
+	}
+
+	/**
+	 * Render cron tracking configuration table.
+	 *
+	 * @return void
+	 */
+	private function render_cron_config() {
+		$max_cron_spans = $this->config->get( 'max_cron_spans', 50 );
+		$max_cron_spans_default = $this->config->get_default( 'max_cron_spans' );
+
+		?>
+		<table class="opa-config-table">
+			<tr>
+				<td width="30%"><strong><?php esc_html_e( 'Max Cron Spans', 'otelpress-agent' ); ?></strong><br>
+					<span class="opa-config-source"><?php esc_html_e( 'Maximum number of cron task spans per execution', 'otelpress-agent' ); ?></span>
+				</td>
+				<td>
+					<span class="opa-config-value">
+						<?php echo esc_html( $max_cron_spans ); ?>
+						<?php if ( ! defined( 'WP_OTEL_MAX_CRON_SPANS' ) ) : ?>
+							<span class="opa-config-source"> (default)</span>
+						<?php elseif ( $max_cron_spans != $max_cron_spans_default ) : ?>
+							<span class="opa-config-source"> (default: <?php echo esc_html( $max_cron_spans_default ); ?>)</span>
+						<?php endif; ?>
+					</span>
+				</td>
+				<td><code class="opa-config-key">WP_OTEL_MAX_CRON_SPANS</code></td>
+			</tr>
+			<tr>
+				<td><strong><?php esc_html_e( 'Tracked Execution Methods', 'otelpress-agent' ); ?></strong><br>
+					<span class="opa-config-source"><?php esc_html_e( 'Cron jobs are tracked regardless of execution method', 'otelpress-agent' ); ?></span>
+				</td>
+				<td>
+					<span class="opa-config-value">
+						<?php esc_html_e( 'wp-cron.php, WP-CLI', 'otelpress-agent' ); ?>
+					</span>
+				</td>
+				<td><span class="opa-config-source"><?php esc_html_e( 'N/A', 'otelpress-agent' ); ?></span></td>
+			</tr>
+		</table>
+		<p class="opa-config-note">
+			<strong><?php esc_html_e( 'Note:', 'otelpress-agent' ); ?></strong>
+			<?php esc_html_e( 'Cron jobs are traced with a separate service name for better trace isolation. Individual cron tasks that exceed the slow cron threshold will create child spans.', 'otelpress-agent' ); ?>
+		</p>
 		<?php
 	}
 

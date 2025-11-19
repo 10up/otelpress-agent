@@ -243,8 +243,14 @@ class Bootstrap {
 	 * @return ResourceInfo
 	 */
 	private function create_resource() {
+		// Determine service name based on execution context.
+		// Cron jobs get their own service name for better trace separation.
+		$service_name = $this->is_cron_context()
+			? $this->config->get_cron_service_name()
+			: $this->config->get_service_name();
+
 		$attributes = array(
-			ResourceAttributes::SERVICE_NAME    => $this->config->get_service_name(),
+			ResourceAttributes::SERVICE_NAME    => $service_name,
 			ResourceAttributes::SERVICE_VERSION => OPA_VERSION,
 			'telemetry.sdk.language'            => 'php',
 			'telemetry.sdk.name'                => 'opentelemetry',
@@ -257,6 +263,30 @@ class Bootstrap {
 		}
 
 		return ResourceInfo::create( Attributes::create( $attributes ) );
+	}
+
+	/**
+	 * Check if we're in a cron execution context.
+	 *
+	 * @return bool True if in cron context.
+	 */
+	private function is_cron_context() {
+		// WordPress wp-cron.php execution.
+		if ( defined( 'DOING_CRON' ) && DOING_CRON ) {
+			return true;
+		}
+
+		// WP-CLI cron command execution.
+		if ( defined( 'WP_CLI' ) && WP_CLI ) {
+			if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
+				$args = implode( ' ', $_SERVER['argv'] );
+				if ( strpos( $args, 'cron' ) !== false ) {
+					return true;
+				}
+			}
+		}
+
+		return false;
 	}
 
 	/**
