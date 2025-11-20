@@ -130,9 +130,9 @@ class Plugin {
 		// Hook into WordPress lifecycle.
 		add_action( 'plugins_loaded', array( $this, 'initialize' ), 1 );
 
-		// Early flush - run before WordPress finishes response (priority 1).
-		// This attempts to export spans before WordPress completes.
-		add_action( 'shutdown', array( $this, 'early_flush' ), 1 );
+		// Early flush - run AFTER Action Scheduler (priority 100) but before final PHP shutdown.
+		// Priority 999 ensures async requests are dispatched before span export.
+		add_action( 'shutdown', array( $this, 'early_flush' ), 999 );
 
 		// Note: Final shutdown is handled by register_shutdown_function() in Bootstrap
 		// for more reliable execution at the PHP level.
@@ -191,6 +191,12 @@ class Plugin {
 		if ( $this->config->is_enabled( 'expose_trace_context_js' ) ) {
 			add_action( 'wp_enqueue_scripts', array( $this->bootstrap, 'expose_trace_context_to_js' ) );
 			add_action( 'admin_enqueue_scripts', array( $this->bootstrap, 'expose_trace_context_to_js' ) );
+		}
+
+		// Register HTTP trace context propagation for distributed tracing.
+		// This must be registered after WordPress is loaded (add_filter is available).
+		if ( $this->config->is_enabled( 'propagate_trace_context' ) ) {
+			add_filter( 'http_request_args', array( $this->bootstrap, 'inject_trace_context' ), 10, 2 );
 		}
 
 		$this->initialized = true;

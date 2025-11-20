@@ -1036,6 +1036,11 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 				'key' => 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION',
 				'description' => __( 'Trace file I/O, database, remote requests, and serialization (requires PHP extension)', 'otelpress-agent' ),
 			],
+			'propagate_trace_context' => [
+				'label' => __( 'Propagate Trace Context', 'otelpress-agent' ),
+				'key' => 'WP_OTEL_PROPAGATE_TRACE_CONTEXT',
+				'description' => __( 'Inject W3C traceparent headers into same-site HTTP requests for distributed tracing', 'otelpress-agent' ),
+			],
 			'log_export' => [
 				'label' => __( 'Log Export', 'otelpress-agent' ),
 				'key' => 'WP_OTEL_ENABLE_LOG_EXPORT',

@@ -516,18 +516,29 @@ class Bootstrap {
 				$this->root_span->end();
 			}
 
+			// Detect if this is an AJAX/async request that needs synchronous export.
+			// For AJAX requests, we must wait for export to complete before termination.
+			$is_ajax = $this->is_ajax_request();
+
 			// Non-blocking export: Send response to client immediately if in PHP-FPM.
-			// This allows the rest of the export to happen in the background.
-			if ( function_exists( 'fastcgi_finish_request' ) ) {
+			// Skip for AJAX requests - they need synchronous export to ensure data is captured.
+			if ( ! $is_ajax && function_exists( 'fastcgi_finish_request' ) ) {
 				fastcgi_finish_request();
 				// Response sent to client - remaining code runs in background.
 			}
 
-			// Trigger export but don't wait (non-blocking mode).
-			// Suppress errors since we're running in background after response sent.
-			// Note: Some spans may be lost if they haven't been batched yet.
-			@$this->span_processor->forceFlush();
-			@$this->tracer_provider->shutdown();
+			// Trigger export (synchronous for AJAX, non-blocking for regular requests).
+			if ( $is_ajax ) {
+				// AJAX request: Wait for export to complete to prevent data loss.
+				$this->span_processor->forceFlush();
+				$this->tracer_provider->shutdown();
+			} else {
+				// Regular request: Non-blocking export for better performance.
+				// Suppress errors since we're running in background after response sent.
+				// Note: Some spans may be lost if they haven't been batched yet.
+				@$this->span_processor->forceFlush();
+				@$this->tracer_provider->shutdown();
+			}
 
 			if ( $this->log_processor ) {
 				@$this->log_processor->forceFlush();
@@ -713,6 +724,57 @@ class Bootstrap {
 	}
 
 	/**
+	 * Inject trace context into HTTP request headers.
+	 *
+	 * Adds W3C traceparent header to same-site HTTP requests to enable distributed tracing.
+	 * Only injects for requests to the same WordPress site to avoid leaking trace IDs.
+	 *
+	 * @param array  $args Request arguments.
+	 * @param string $url  Request URL.
+	 * @return array Modified request arguments.
+	 */
+	public function inject_trace_context( $args, $url ) {
+		if ( ! $this->root_span ) {
+			return $args;
+		}
+
+		// Only inject for same-site requests to avoid leaking trace IDs externally.
+		$site_host = parse_url( home_url(), PHP_URL_HOST );
+		$request_host = parse_url( $url, PHP_URL_HOST );
+
+		if ( $site_host !== $request_host ) {
+			return $args;
+		}
+
+		try {
+			// Extract trace context from root span.
+			$span_context = $this->root_span->getContext();
+			$trace_id     = $span_context->getTraceId();
+			$span_id      = $span_context->getSpanId();
+			$trace_flags  = $span_context->getTraceFlags();
+
+			// Format as W3C traceparent: 00-{trace_id}-{span_id}-{flags}
+			$traceparent = sprintf(
+				'00-%s-%s-%02x',
+				$trace_id,
+				$span_id,
+				$trace_flags
+			);
+
+			// Add traceparent header.
+			if ( ! isset( $args['headers'] ) ) {
+				$args['headers'] = array();
+			}
+			$args['headers']['traceparent'] = $traceparent;
+
+		} catch ( \Exception $e ) {
+			// Silently fail - trace propagation is optional.
+		}
+
+		return $args;
+	}
+
+	/**
 	 * Register early instrumentation hooks in wp-config.php.
 	 *
 	 * This MUST happen before WordPress loads to catch all database queries.
@@ -750,6 +812,32 @@ class Bootstrap {
 	 */
 	public function has_early_instrumentation() {
 		return $this->early_instrumentation_registered;
+	}
+
+	/**
+	 * Check if current request is an AJAX request.
+	 *
+	 * Detects WordPress AJAX requests and admin-ajax.php calls.
+	 *
+	 * @return bool True if this is an AJAX request.
+	 */
+	private function is_ajax_request() {
+		// Check for DOING_AJAX constant (set by WordPress).
+		if ( defined( 'DOING_AJAX' ) && DOING_AJAX ) {
+			return true;
+		}
+
+		// Check if script is admin-ajax.php.
+		if ( isset( $_SERVER['SCRIPT_FILENAME'] ) && false !== strpos( $_SERVER['SCRIPT_FILENAME'], 'admin-ajax.php' ) ) {
+			return true;
+		}
+
+		// Check for XMLHttpRequest header (standard AJAX indicator).
+		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && 'xmlhttprequest' === strtolower( $_SERVER['HTTP_X_REQUESTED_WITH'] ) ) {
+			return true;
+		}
+
+		return false;
 	}
 
 	/**

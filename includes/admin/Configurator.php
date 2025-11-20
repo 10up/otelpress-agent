@@ -673,6 +673,7 @@ class Configurator {
 			'cron_tracking'               => true,
 			'low_level_instrumentation'   => true,
 			'obfuscate_queries'           => true,
+			'propagate_trace_context'     => true,
 			'template_tracking'           => false,
 			'content_context'             => false,
 			'user_context'                => false,
@@ -985,6 +986,15 @@ class Configurator {
 							<?php esc_html_e( 'Obfuscate Queries', 'otelpress-agent' ); ?>
 						</label>
 						<p class="description"><?php esc_html_e( 'Replace query values with ? placeholders for security', 'otelpress-agent' ); ?></p>
+					</div>
+
+					<div class="opa-configurator-field">
+						<label>
+							<input type="checkbox" name="opa_feature_propagate_trace_context" value="1"
+								<?php checked( ! empty( $config['features']['propagate_trace_context'] ) ); ?>>
+							<?php esc_html_e( 'Propagate Trace Context', 'otelpress-agent' ); ?>
+						</label>
+						<p class="description"><?php esc_html_e( 'Inject traceparent headers into same-site HTTP requests for distributed tracing', 'otelpress-agent' ); ?></p>
 					</div>
 				</div>
 			</div>

@@ -76,6 +76,7 @@ class Config {
 		'cron_tracking'               => true,
 		'low_level_instrumentation'   => true,
 		'obfuscate_queries'           => true,
+		'propagate_trace_context'     => true,
 		// Disabled by default - not critical for performance tracking.
 		'template_tracking'           => false,
 		'content_context'             => false,
@@ -123,6 +124,7 @@ class Config {
 		$this->features['cron_tracking']        = $this->get_constant( 'WP_OTEL_ENABLE_CRON_TRACKING', self::$feature_defaults['cron_tracking'] );
 		$this->features['low_level_instrumentation'] = $this->get_constant( 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION', self::$feature_defaults['low_level_instrumentation'] );
 		$this->features['obfuscate_queries']    = $this->get_constant( 'WP_OTEL_OBFUSCATE_QUERIES', self::$feature_defaults['obfuscate_queries'] );
+		$this->features['propagate_trace_context'] = $this->get_constant( 'WP_OTEL_PROPAGATE_TRACE_CONTEXT', self::$feature_defaults['propagate_trace_context'] );
 
 		// Disabled by default - not critical for performance tracking.
 		$this->features['template_tracking']    = $this->get_constant( 'WP_OTEL_ENABLE_TEMPLATE_TRACKING', self::$feature_defaults['template_tracking'] );
