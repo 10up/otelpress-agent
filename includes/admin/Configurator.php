@@ -954,15 +954,6 @@ class Configurator {
 
 					<div class="opa-configurator-field">
 						<label>
-							<input type="checkbox" name="opa_feature_hook_tracing" value="1"
-								<?php checked( ! empty( $config['features']['hook_tracing'] ) ); ?>>
-							<?php esc_html_e( 'Hook Tracing', 'otelpress-agent' ); ?>
-						</label>
-						<p class="description"><?php esc_html_e( 'Create spans for slow WordPress hooks', 'otelpress-agent' ); ?></p>
-					</div>
-
-					<div class="opa-configurator-field">
-						<label>
 							<input type="checkbox" name="opa_feature_cron_tracking" value="1"
 								<?php checked( ! empty( $config['features']['cron_tracking'] ) ); ?>>
 							<?php esc_html_e( 'Cron Tracking', 'otelpress-agent' ); ?>
@@ -1163,6 +1154,15 @@ class Configurator {
 			<!-- Hook Tracing -->
 			<div class="opa-configurator-section">
 				<h3><?php esc_html_e( 'Hook Tracing Configuration', 'otelpress-agent' ); ?></h3>
+
+				<div class="opa-configurator-field">
+					<label>
+						<input type="checkbox" name="opa_feature_hook_tracing" value="1"
+							<?php checked( ! empty( $config['features']['hook_tracing'] ) ); ?>>
+						<?php esc_html_e( 'Enable Hook Tracing', 'otelpress-agent' ); ?>
+					</label>
+					<p class="description"><?php esc_html_e( 'Create spans for slow WordPress hooks (disabled by default for performance)', 'otelpress-agent' ); ?></p>
+				</div>
 
 				<div class="opa-configurator-field">
 					<label>

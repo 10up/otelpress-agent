@@ -79,6 +79,27 @@ class HookPerformanceService {
 	private $hook_span_count = 0;
 
 	/**
+	 * Slow hook threshold in nanoseconds (cached for performance).
+	 *
+	 * @var float
+	 */
+	private $slow_hook_threshold_ns;
+
+	/**
+	 * Whether detailed statistics tracking is enabled (cached for performance).
+	 *
+	 * @var bool
+	 */
+	private $detailed_stats_enabled = false;
+
+	/**
+	 * Flag to disable wrapping once max spans is reached (performance optimization).
+	 *
+	 * @var bool
+	 */
+	private $wrapping_disabled = false;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SpanManager $span_manager Span manager instance.
@@ -88,7 +109,10 @@ class HookPerformanceService {
 		$this->span_manager = $span_manager;
 		$this->config       = $config;
 
-		// Check if tracing all slow hooks.
+		// Cache configuration values for performance (avoid repeated lookups in hot path).
+		$threshold_ms = $this->config->get( 'slow_hook_threshold', 100 );
+		$this->slow_hook_threshold_ns = $threshold_ms * 1e6; // Convert ms to nanoseconds.
+		$this->detailed_stats_enabled = $this->config->is_enabled( 'detailed_stats' );
 		$this->trace_all_slow_hooks = $this->config->get( 'trace_all_slow_hooks', false );
 		$this->max_hook_spans       = $this->config->get( 'max_hook_spans', 50 );
 
@@ -332,29 +356,34 @@ class HookPerformanceService {
 	 */
 	private function create_wrapped_callback( $hook, $callback, $captured_backtrace = '' ) {
 		return function ( ...$args ) use ( $hook, $callback, $captured_backtrace ) {
-			// Check if we've exceeded max spans.
-			if ( $this->hook_span_count >= $this->max_hook_spans ) {
+			// Early exit: skip timing if wrapping is disabled (performance optimization).
+			if ( $this->wrapping_disabled ) {
 				return is_callable( $callback ) ? call_user_func_array( $callback, $args ) : $args[0] ?? null;
 			}
 
+			// Measure execution time in nanoseconds for precision and performance.
 			$start_time = hrtime( true );
-			// Use the pre-captured backtrace instead of trying to reflect the wrapper.
 			$backtrace  = $captured_backtrace;
 
 			// Execute original callback.
 			$result = is_callable( $callback ) ? call_user_func_array( $callback, $args ) : $args[0] ?? null;
 
-			// Calculate duration in milliseconds.
-			$duration_ms = ( hrtime( true ) - $start_time ) / 1e6;
+			// Calculate duration in nanoseconds first.
+			$duration_ns = hrtime( true ) - $start_time;
 
-			// Track statistics.
-			// Config stores threshold in milliseconds.
-			$threshold_ms = $this->config->get( 'slow_hook_threshold', 100 );
-			$this->track_hook_stat( $hook, $duration_ms / 1000, $duration_ms >= $threshold_ms );
+			// Fast path: exit early if below threshold (avoids division and span creation overhead).
+			// Using cached threshold in nanoseconds for faster integer comparison.
+			if ( $duration_ns < $this->slow_hook_threshold_ns ) {
+				return $result;
+			}
 
-			// Create span if slow.
-			if ( $duration_ms >= $threshold_ms ) {
-				$this->create_hook_span( $hook, $duration_ms / 1000, $backtrace );
+			// Slow path: hook exceeded threshold - create span.
+			$duration_seconds = $duration_ns / 1e9;
+			$this->create_hook_span( $hook, $duration_seconds, $backtrace );
+
+			// Only track detailed statistics if explicitly enabled (lazy stats optimization).
+			if ( $this->detailed_stats_enabled ) {
+				$this->track_hook_stat( $hook, $duration_seconds, true );
 			}
 
 			return $result;
@@ -414,6 +443,12 @@ class HookPerformanceService {
 			$span->end();
 
 			$this->hook_span_count++;
+
+			// Performance optimization: disable wrapping once max spans is reached.
+			// This prevents unnecessary timing overhead for remaining hooks in the request.
+			if ( $this->hook_span_count >= $this->max_hook_spans ) {
+				$this->wrapping_disabled = true;
+			}
 
 		} catch ( \Throwable $e ) {
 			// Silently fail to avoid breaking WordPress.

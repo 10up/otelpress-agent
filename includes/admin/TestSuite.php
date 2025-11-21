@@ -238,11 +238,84 @@ class TestSuite {
 	}
 
 	/**
+	 * Check if a required feature is enabled and show notice if not.
+	 *
+	 * @param string $feature_key    Feature key (e.g., 'error_tracking').
+	 * @param string $feature_label  Human-readable feature name (e.g., 'Error Tracking').
+	 * @param string $constant_name  WordPress constant name (e.g., 'WP_OTEL_ENABLE_ERROR_TRACKING').
+	 * @return bool True if feature is enabled, false otherwise.
+	 */
+	private function check_feature_enabled( $feature_key, $feature_label, $constant_name ) {
+		if ( $this->config->is_enabled( $feature_key ) ) {
+			return true;
+		}
+
+		// Feature is disabled - show helpful message.
+		echo '<div style="background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 15px 0; border-radius: 3px;">';
+		echo '<h4 style="margin-top: 0; color: #856404;">⚠️ ' . esc_html__( 'Feature Not Enabled', 'otelpress-agent' ) . '</h4>';
+		echo '<p style="margin: 10px 0;">';
+		printf(
+			/* translators: 1: feature name in bold */
+			esc_html__( 'This test requires the %s feature, which is currently disabled.', 'otelpress-agent' ),
+			'<strong>' . esc_html( $feature_label ) . '</strong>'
+		);
+		echo '</p>';
+
+		echo '<p style="margin: 10px 0;"><strong>' . esc_html__( 'To enable this feature:', 'otelpress-agent' ) . '</strong></p>';
+		echo '<ol style="margin: 10px 0 10px 20px; line-height: 1.6;">';
+
+		// Option 1: Via Configurator UI.
+		$configurator_url = admin_url( 'options-general.php?page=otelpress-agent&tab=configurator' );
+		echo '<li>';
+		printf(
+			/* translators: 1: opening link tag, 2: closing link tag */
+			esc_html__( 'Use the %1$sConfigurator%2$s to enable it and save as a debug-cookie configuration', 'otelpress-agent' ),
+			'<a href="' . esc_url( $configurator_url ) . '" style="font-weight: 600; color: #2271b1; text-decoration: none;">',
+			'</a>'
+		);
+		echo '</li>';
+
+		// Option 2: Via wp-config.php constant.
+		echo '<li>';
+		printf(
+			/* translators: 1: constant name in code tag */
+			esc_html__( 'Add this constant to your wp-config.php: %s', 'otelpress-agent' ),
+			'<code style="background: #f7f7f7; padding: 2px 6px; border-radius: 3px; font-family: monospace; font-size: 13px;">' .
+			esc_html( "define( '{$constant_name}', true );" ) .
+			'</code>'
+		);
+		echo '</li>';
+
+		echo '</ol>';
+
+		// Additional info based on feature type.
+		if ( 'low_level_instrumentation' === $feature_key ) {
+			echo '<p style="margin: 10px 0; padding: 10px; background: #e7f3ff; border-left: 3px solid #2196F3; border-radius: 3px; font-size: 13px;">';
+			echo '<strong>ℹ️ ' . esc_html__( 'Note:', 'otelpress-agent' ) . '</strong> ';
+			esc_html_e( 'Low-Level Instrumentation also requires the OpenTelemetry PHP extension to be installed.', 'otelpress-agent' );
+			echo '</p>';
+		}
+
+		echo '</div>';
+
+		return false;
+	}
+
+	/**
 	 * Test: PHP Warning.
 	 *
 	 * @return void
 	 */
 	private function test_warning() {
+		// Check if error tracking is enabled.
+		if ( ! $this->check_feature_enabled(
+			'error_tracking',
+			'Error Tracking',
+			'WP_OTEL_ENABLE_ERROR_TRACKING'
+		) ) {
+			return;
+		}
+
 		echo '<h4>PHP Warning Test</h4>';
 		echo '<p>Triggering a PHP warning by accessing undefined array key...</p>';
 
@@ -265,6 +338,15 @@ class TestSuite {
 	 * @return void
 	 */
 	private function test_notice() {
+		// Check if error tracking is enabled.
+		if ( ! $this->check_feature_enabled(
+			'error_tracking',
+			'Error Tracking',
+			'WP_OTEL_ENABLE_ERROR_TRACKING'
+		) ) {
+			return;
+		}
+
 		echo '<h4>PHP Notice Test</h4>';
 		echo '<p>Triggering a PHP notice by accessing undefined variable...</p>';
 
@@ -286,21 +368,38 @@ class TestSuite {
 	 * @return void
 	 */
 	private function test_slow_query() {
+		// Check if low-level instrumentation is enabled.
+		if ( ! $this->check_feature_enabled(
+			'low_level_instrumentation',
+			'Low-Level Instrumentation',
+			'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION'
+		) ) {
+			return;
+		}
+
 		global $wpdb;
 
+		// Read configured threshold and calculate delay that exceeds it.
+		$threshold_ms = $this->config->get( 'slow_query_threshold', 200 );
+		$delay_seconds = ( $threshold_ms * 1.5 ) / 1000;
+
 		echo '<h4>Slow Database Query Test</h4>';
-		echo '<p>Executing a slow database query (SLEEP 0.3 seconds)...</p>';
+		echo sprintf(
+			'<p>Executing a slow database query (SLEEP %.3f seconds, threshold: %dms)...</p>',
+			$delay_seconds,
+			$threshold_ms
+		);
 
 		$start = microtime( true );
-		$wpdb->query( 'SELECT SLEEP(0.3)' );
+		$wpdb->query( sprintf( 'SELECT SLEEP(%.3f)', $delay_seconds ) );
 		$duration = microtime( true ) - $start;
 
 		echo '<p style="color: #28a745;">✓ Query completed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
-		echo '• Child span for database query (threshold: 0.2s)<br>';
-		echo '• Query text: SELECT SLEEP(0.3)<br>';
-		echo '• Duration: ~0.3 seconds<br>';
+		echo sprintf( '• Child span for database query (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+		echo sprintf( '• Query text: SELECT SLEEP(%.3f)<br>', $delay_seconds );
+		echo sprintf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
 		echo '• Span name should indicate it\'s a database operation';
 		echo '</div>';
 	}
@@ -311,14 +410,32 @@ class TestSuite {
 	 * @return void
 	 */
 	private function test_slow_hook() {
+		// Check if hook tracing is enabled.
+		if ( ! $this->check_feature_enabled(
+			'hook_tracing',
+			'Hook Tracing',
+			'WP_OTEL_ENABLE_HOOK_TRACING'
+		) ) {
+			return;
+		}
+
+		// Read configured threshold and calculate delay that exceeds it.
+		$threshold_ms = $this->config->get( 'slow_hook_threshold', 100 );
+		$delay_microseconds = ( $threshold_ms * 1.5 ) * 1000;
+		$delay_seconds = $delay_microseconds / 1000000;
+
 		echo '<h4>Slow Hook Execution Test</h4>';
-		echo '<p>Executing a slow WordPress hook (0.15 seconds)...</p>';
+		echo sprintf(
+			'<p>Executing a slow WordPress hook (%.3f seconds, threshold: %dms)...</p>',
+			$delay_seconds,
+			$threshold_ms
+		);
 
 		// Add a slow hook callback.
 		add_action(
 			'opa_test_slow_hook',
-			function() {
-				usleep( 150000 ); // 0.15 seconds.
+			function() use ( $delay_microseconds ) {
+				usleep( $delay_microseconds );
 			}
 		);
 
@@ -329,9 +446,9 @@ class TestSuite {
 		echo '<p style="color: #28a745;">✓ Hook executed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
-		echo '• Child span for hook execution (threshold: 0.1s)<br>';
+		echo sprintf( '• Child span for hook execution (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
 		echo '• Hook name: opa_test_slow_hook<br>';
-		echo '• Duration: ~0.15 seconds<br>';
+		echo sprintf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
 		echo '• Callback information if available';
 		echo '</div>';
 	}
@@ -342,12 +459,32 @@ class TestSuite {
 	 * @return void
 	 */
 	private function test_slow_external() {
+		// Check if low-level instrumentation is enabled.
+		if ( ! $this->check_feature_enabled(
+			'low_level_instrumentation',
+			'Low-Level Instrumentation',
+			'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION'
+		) ) {
+			return;
+		}
+
+		// Read configured threshold and calculate delay that exceeds it.
+		$threshold_ms = $this->config->get( 'slow_http_threshold', 1000 );
+		$delay_seconds = (int) ceil( ( $threshold_ms * 1.5 ) / 1000 );
+
 		echo '<h4>Slow External Request Test</h4>';
-		echo '<p>Making a slow external HTTP request (1.5 seconds)...</p>';
+		echo sprintf(
+			'<p>Making a slow external HTTP request (%d seconds, threshold: %dms)...</p>',
+			$delay_seconds,
+			$threshold_ms
+		);
 
 		// Use httpbin.org delay endpoint to simulate slow request.
+		$url = sprintf( 'https://httpbin.org/delay/%d', $delay_seconds );
+		$timeout = max( 10, $delay_seconds + 5 );
+
 		$start    = microtime( true );
-		$response = wp_remote_get( 'https://httpbin.org/delay/1.5', array( 'timeout' => 10 ) );
+		$response = wp_remote_get( $url, array( 'timeout' => $timeout ) );
 		$duration = microtime( true ) - $start;
 
 		if ( is_wp_error( $response ) ) {
@@ -356,9 +493,9 @@ class TestSuite {
 			echo '<p style="color: #28a745;">✓ Request completed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 			echo '<div class="opa-test-output">';
 			echo '<strong>What to look for:</strong><br>';
-			echo '• Child span for HTTP request (threshold: 1.0s)<br>';
-			echo '• URL: https://httpbin.org/delay/1.5<br>';
-			echo '• Duration: ~1.5 seconds<br>';
+			echo sprintf( '• Child span for HTTP request (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+			echo sprintf( '• URL: %s<br>', esc_html( $url ) );
+			echo sprintf( '• Duration: ~%d seconds<br>', $delay_seconds );
 			echo '• HTTP status code: 200';
 			echo '</div>';
 		}
@@ -370,6 +507,15 @@ class TestSuite {
 	 * @return void
 	 */
 	private function test_multiple_errors() {
+		// Check if error tracking is enabled.
+		if ( ! $this->check_feature_enabled(
+			'error_tracking',
+			'Error Tracking',
+			'WP_OTEL_ENABLE_ERROR_TRACKING'
+		) ) {
+			return;
+		}
+
 		echo '<h4>Multiple Errors Test</h4>';
 		echo '<p>Triggering multiple errors in sequence...</p>';
 
@@ -401,6 +547,19 @@ class TestSuite {
 	 * @return void
 	 */
 	private function test_comprehensive() {
+		// Check if low-level instrumentation is enabled.
+		if ( ! $this->check_feature_enabled(
+			'low_level_instrumentation',
+			'Low-Level Instrumentation',
+			'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION'
+		) ) {
+			return;
+		}
+
+		// Read configured threshold for database query.
+		$query_threshold_ms = $this->config->get( 'slow_query_threshold', 200 );
+		$query_delay_seconds = ( $query_threshold_ms * 1.5 ) / 1000;
+
 		echo '<h4>Comprehensive Instrumentation Test</h4>';
 		echo '<p>Running full suite of low-level instrumentation tests...</p>';
 
@@ -434,7 +593,7 @@ class TestSuite {
 		// 4. Database Operations.
 		echo '<h5>4. Database Operations</h5>';
 		global $wpdb;
-		$wpdb->query( 'SELECT SLEEP(0.3)' );
+		$wpdb->query( sprintf( 'SELECT SLEEP(%.3f)', $query_delay_seconds ) );
 		echo '<p style="color: #28a745;">✓ Database operations completed</p>';
 
 		// Cleanup.
@@ -448,7 +607,7 @@ class TestSuite {
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
 		echo '• Child spans for slow operations only (based on thresholds)<br>';
-		echo '• Database query span (~0.3s > 0.2s threshold)<br>';
+		echo sprintf( '• Database query span (~%.3fs > %dms threshold)<br>', $query_delay_seconds, $query_threshold_ms );
 		echo '• File I/O, serialization spans only if they exceed thresholds<br>';
 		echo '• Clean transaction name and timing';
 		echo '</div>';

@@ -57,7 +57,7 @@ class Config {
 		// Note: When trace_all_slow_hooks is enabled, all deprecation error triggers are suppressed
 		// (functions, hooks, arguments, files) to prevent E_USER_DEPRECATED errors from cluttering logs.
 		'trace_all_slow_hooks'        => true,
-		'max_hook_spans'              => 20,
+		'max_hook_spans'              => 10,
 		// Cron tracing configuration.
 		'max_cron_spans'              => 50,
 	);
@@ -72,7 +72,7 @@ class Config {
 		// Enabled by default - essential for performance observability.
 		'transaction_naming'          => true,
 		'error_tracking'              => true,
-		'hook_tracing'                => true,
+		'hook_tracing'                => false,
 		'cron_tracking'               => true,
 		'low_level_instrumentation'   => true,
 		'obfuscate_queries'           => true,
