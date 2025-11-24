@@ -11,7 +11,7 @@
 
 namespace OPA\Services;
 
-use OpenTelemetry\API\Trace\StatusCode;
+use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\StatusCode;
 
 /**
  * Error Recording Service Class

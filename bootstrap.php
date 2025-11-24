@@ -29,7 +29,7 @@ if ( defined( 'OPA_BOOTSTRAP_LOADED' ) ) {
 }
 
 // Check if composer dependencies are installed.
-if ( ! file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
+if ( ! file_exists( __DIR__ . '/vendor-prefixed/autoload.php' ) ) {
 	// Silently skip if dependencies are missing - admin notice will be shown by main plugin.
 	return;
 }
@@ -38,7 +38,7 @@ if ( ! file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
 define( 'OPA_BOOTSTRAP_LOADED', true );
 
 // Load Composer autoloader.
-require_once __DIR__ . '/vendor/autoload.php';
+require_once __DIR__ . '/vendor-prefixed/autoload.php';
 
 // Initialize Bootstrap (creates root span and starts tracing).
 \OPA\Bootstrap::get_instance()->initialize();
