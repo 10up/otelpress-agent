@@ -48,8 +48,9 @@
     "lint": "phpcs",
     "lint:fix": "phpcbf",
     "test": "phpunit",
+    "maybe-download-strauss": "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.26.1/strauss.phar'",
     "prefix-namespaces": [
-      "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.26.1/strauss.phar'",
+      "@maybe-download-strauss",
       "@php bin/strauss.phar",
       "@php composer dump-autoload"
     ],
@@ -60,6 +61,7 @@
       "@prefix-namespaces"
     ],
     "post-autoload-dump": [
+      "@maybe-download-strauss",
       "@php bin/strauss.phar include-autoloader"
     ]
   },
