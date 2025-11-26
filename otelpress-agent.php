@@ -30,8 +30,8 @@ define( 'OPA_PLUGIN_DIR', __DIR__ );
 define( 'OPA_PLUGIN_FILE', __FILE__ );
 
 // Load Composer autoloader.
-if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
-	require_once __DIR__ . '/vendor/autoload.php';
+if ( file_exists( __DIR__ . '/vendor-prefixed/autoload.php' ) ) {
+	require_once __DIR__ . '/vendor-prefixed/autoload.php';
 
 	// Load global helper functions.
 	require_once __DIR__ . '/includes/global-functions.php';

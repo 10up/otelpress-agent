@@ -1,6 +1,5 @@
 # Composer
 /vendor/
-composer.lock
 
 # Node
 node_modules/
@@ -29,3 +28,7 @@ Thumbs.db
 # Test coverage
 /coverage/
 /.phpunit.cache/
+
+# Strauss
+bin/strauss.phar
+/vendor-prefixed/

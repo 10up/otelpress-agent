@@ -47,13 +47,44 @@
   "scripts": {
     "lint": "phpcs",
     "lint:fix": "phpcbf",
-    "test": "phpunit"
+    "test": "phpunit",
+    "maybe-download-strauss": "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.26.1/strauss.phar'",
+    "prefix-namespaces": [
+      "@maybe-download-strauss",
+      "@php bin/strauss.phar",
+      "@php composer dump-autoload"
+    ],
+    "post-install-cmd": [
+      "@prefix-namespaces"
+    ],
+    "post-update-cmd": [
+      "@prefix-namespaces"
+    ],
+    "post-autoload-dump": [
+      "@maybe-download-strauss",
+      "@php bin/strauss.phar include-autoloader"
+    ]
   },
   "config": {
     "allow-plugins": {
       "dealerdirect/phpcodesniffer-composer-installer": true,
       "php-http/discovery": true,
       "tbachert/spi": true
+    }
+  },
+  "extra": {
+    "strauss": {
+      "target_directory": "vendor-prefixed",
+      "namespace_prefix": "OPA\\Vendor_Prefixed",
+      "classmap_prefix": "OPA_Vendor_Prefixed_",
+      "update_call_sites": true,
+      "include_root_autoload": true,
+      "exclude_from_prefix": {
+        "packages": [
+          "google/protobuf",
+          "open-telemetry/gen-otlp-protobuf"
+        ]
+      }
     }
   }
 }

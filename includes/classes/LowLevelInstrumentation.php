@@ -12,9 +12,9 @@
 
 namespace OPA;
 
-use OpenTelemetry\API\Globals;
-use OpenTelemetry\API\Trace\SpanKind;
-use OpenTelemetry\API\Trace\StatusCode;
+use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
+use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\StatusCode;
 
 /**
  * LowLevelInstrumentation Class

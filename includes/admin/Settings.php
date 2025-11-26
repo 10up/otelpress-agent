@@ -503,8 +503,8 @@ class Settings {
 			],
 			'composer_installed' => [
 				'label'  => __( 'Composer Dependencies', 'otelpress-agent' ),
-				'status' => file_exists( OPA_PLUGIN_DIR . '/vendor/autoload.php' ),
-				'message' => file_exists( OPA_PLUGIN_DIR . '/vendor/autoload.php' )
+				'status' => file_exists( OPA_PLUGIN_DIR . '/vendor-prefixed/autoload.php' ),
+				'message' => file_exists( OPA_PLUGIN_DIR . '/vendor-prefixed/autoload.php' )
 					? __( 'Composer dependencies are installed', 'otelpress-agent' )
 					: __( 'Run composer install in plugin directory', 'otelpress-agent' ),
 			],
