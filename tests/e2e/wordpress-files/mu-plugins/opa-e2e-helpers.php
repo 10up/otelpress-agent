@@ -85,6 +85,9 @@ add_action(
 
 			case 'schedule_cron':
 				wp_schedule_single_event( time() - 1, 'opa_e2e_cron_task', array( $marker ) );
+				// WordPress skips a cron run requested within a minute of the previous one. Clear that
+				// lock, so the run the test requests next is not skipped.
+				delete_transient( 'doing_cron' );
 				break;
 		}
 	}

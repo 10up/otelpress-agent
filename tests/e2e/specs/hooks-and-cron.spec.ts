@@ -71,6 +71,8 @@ test.describe('Hooks, outgoing requests, and cron', () => {
 		request,
 	}) => {
 		const marker = uniqueMarker();
+		// Only a task that ran after this point counts, not one from an earlier run of the tests.
+		const startedAt = BigInt(Date.now() - 1000) * 1000000n;
 		await request.get(`/?opa_e2e=schedule_cron&marker=${marker}`);
 		await request.get('/wp-cron.php?doing_wp_cron');
 
@@ -78,7 +80,7 @@ test.describe('Hooks, outgoing requests, and cron', () => {
 			readSpans().find(
 				(span) =>
 					span.name === 'cron.task.opa_e2e_cron_task' &&
-					span.startTimeUnixNano > BigInt(Date.now() - 60000) * 1000000n,
+					span.startTimeUnixNano > startedAt,
 			),
 		);
 		const cronRun = spansOfTrace(taskSpan.traceId).find((span) => span.spanId === taskSpan.parentSpanId);
