@@ -27,8 +27,11 @@
     "open-telemetry/sdk": "^1.0",
     "open-telemetry/exporter-otlp": "^1.0",
     "open-telemetry/sem-conv": "^1.0",
-    "symfony/http-client": "^7.3",
+    "symfony/http-client": "^7.4.23",
     "nyholm/psr7": "^1.8"
+  },
+  "conflict": {
+    "google/protobuf": "<4.33.6"
   },
   "require-dev": {
     "phpunit/phpunit": "^9.0",
@@ -48,6 +51,7 @@
     "lint": "phpcs",
     "lint:fix": "phpcbf",
     "test": "phpunit",
+    "test:dependencies": "@php tests/dependency-security.php",
     "maybe-download-strauss": "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.26.1/strauss.phar'",
     "prefix-namespaces": [
       "@maybe-download-strauss",
