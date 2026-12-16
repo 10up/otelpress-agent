@@ -3,7 +3,6 @@
 
 # Node
 node_modules/
-package-lock.json
 npm-debug.log
 
 # Build artifacts
@@ -32,3 +31,11 @@ Thumbs.db
 # Strauss
 bin/strauss.phar
 /vendor-prefixed/
+# End-to-end tests
+/tests/e2e/collector/output/
+/tests/e2e/test-results/
+/tests/e2e/playwright-report/
+/tests/e2e/.auth/
+
+# Local wp-env overrides (for example, another PHP version)
+.wp-env.override.json

@@ -94,6 +94,35 @@ composer run lint-fix
 
 ## Testing
 
+### End-to-End Tests
+
+The end-to-end tests run a real WordPress site with the plugin installed as described in the README, and a real OpenTelemetry Collector that writes everything it receives to a file. [Playwright](https://playwright.dev/) makes the requests and then checks the traces and logs that reached the collector. No tracing backend is needed.
+
+Requirements: Docker, Node.js (see `.nvmrc`), and a built plugin (`composer install`).
+
+```bash
+npm ci
+npx playwright install chromium
+
+# Start WordPress (http://localhost:8889, admin / password) and the collector.
+npm run env:start
+
+# Run the tests.
+npm run playwright:test
+
+# Stop everything.
+npm run env:stop
+```
+
+To run the site on another PHP version, create a `.wp-env.override.json` file with, for example, `{ "phpVersion": "8.5" }`, and run `npx wp-env start --update && npm run e2e:setup`.
+
+Useful to know when writing tests:
+
+- The collector's output is `tests/e2e/collector/output/telemetry.jsonl`, one OTLP export per line. `tests/e2e/specs/utils.ts` has helpers to read it.
+- `tests/e2e/wordpress-files/mu-plugins/opa-e2e-helpers.php` triggers specific behavior (a warning, a slow hook, a log record) when a URL has `?opa_e2e=<scenario>`.
+- The last step of every run fails if `wp-content/debug.log` has an entry the tests did not cause on purpose.
+- The OpenTelemetry PHP extension is not installed in the tests site, so the spans it provides (database queries, file I/O, outgoing HTTP requests) are not covered yet.
+
 ### Built-in Test Suite
 
 Use the admin interface test suite:

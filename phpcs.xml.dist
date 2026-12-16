@@ -5,6 +5,7 @@
 	<file>.</file>
 
 	<exclude-pattern>*/vendor-prefixed/*</exclude-pattern>
+	<exclude-pattern>*/node_modules/*</exclude-pattern>
 
 	<rule ref="10up-Default" />
 	<rule ref="PHPCompatibilityWP" />
