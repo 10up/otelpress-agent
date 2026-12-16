@@ -9,9 +9,9 @@
 
 namespace OPA\Services;
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Logs\LoggerInterface;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Logs\Severity;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Logs\LoggerInterface;
+use OPA\VendorPrefixed\OpenTelemetry\API\Logs\Severity;
 
 /**
  * LoggingService Class
@@ -96,7 +96,7 @@ class LoggingService {
 			}
 
 			// Create and emit log record.
-			$log_record = ( new \OPA\Vendor_Prefixed\OpenTelemetry\API\Logs\LogRecord( $message ) )
+			$log_record = ( new \OPA\VendorPrefixed\OpenTelemetry\API\Logs\LogRecord( $message ) )
 				->setSeverityNumber( $severity )
 				->setAttributes( $attributes );
 

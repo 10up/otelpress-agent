@@ -77,7 +77,7 @@ class PublicAPI {
 	/**
 	 * Get the current span.
 	 *
-	 * @return \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface|null
+	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface|null
 	 */
 	public static function get_current_span() {
 		if ( ! self::$span_manager ) {

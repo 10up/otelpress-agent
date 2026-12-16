@@ -11,8 +11,8 @@
 namespace OPA\Services;
 
 use OPA\Config;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 
 /**
  * Hook_Performance_Service Class
@@ -414,7 +414,7 @@ class HookPerformanceService {
 			$start_timestamp = (int) ( ( microtime( true ) - $duration ) * 1e9 );
 
 			// Get current context to ensure span is a child of root span.
-			$current_context = \OPA\Vendor_Prefixed\OpenTelemetry\Context\Context::getCurrent();
+			$current_context = \OPA\VendorPrefixed\OpenTelemetry\Context\Context::getCurrent();
 
 			// Create span with past start timestamp, explicitly setting parent context.
 			$span = $tracer->spanBuilder( 'hook.' . $hook )

@@ -11,9 +11,9 @@
 
 namespace OPA\Services;
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\Span;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface;
-use OPA\Vendor_Prefixed\OpenTelemetry\Context\Context;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\Span;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface;
+use OPA\VendorPrefixed\OpenTelemetry\Context\Context;
 
 /**
  * Span Manager Class

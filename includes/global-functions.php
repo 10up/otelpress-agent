@@ -42,7 +42,7 @@ if ( ! function_exists( 'wp_otel_get_current_span' ) ) {
 	/**
 	 * Get the current span object.
 	 *
-	 * @return \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface|null
+	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface|null
 	 */
 	function wp_otel_get_current_span() {
 		return \OPA\PublicAPI::get_current_span();

@@ -11,7 +11,7 @@
 
 namespace OPA\Services;
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 
 /**
  * Template Context Service Class

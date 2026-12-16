@@ -7,9 +7,9 @@
  * @package OPA
  */
 
-use OPA\Vendor_Prefixed\Symfony\Component\HttpClient\MockHttpClient;
-use OPA\Vendor_Prefixed\Symfony\Component\HttpClient\Response\MockResponse;
-use OPA\Vendor_Prefixed\Symfony\Component\HttpClient\ScopingHttpClient;
+use OPA\VendorPrefixed\Symfony\Component\HttpClient\MockHttpClient;
+use OPA\VendorPrefixed\Symfony\Component\HttpClient\Response\MockResponse;
+use OPA\VendorPrefixed\Symfony\Component\HttpClient\ScopingHttpClient;
 
 define( 'ABSPATH', __DIR__ . '/' );
 require dirname( __DIR__ ) . '/vendor-prefixed/autoload.php';
