@@ -14,7 +14,8 @@
         "WP_OTEL_ENABLE_HOOK_TRACING": true,
         "WP_OTEL_SLOW_CRON_THRESHOLD": 10,
         "WP_OTEL_SHOW_ADMIN_BAR_INDICATOR": true,
-        "WP_OTEL_TRACE_URL_PATTERN": "http://localhost:8889/trace/{trace_id}"
+        "WP_OTEL_TRACE_URL_PATTERN": "http://localhost:8889/trace/{trace_id}",
+        "WP_OTEL_SLOW_HTTP_THRESHOLD": 200
       },
       "mappings": {
         "wp-content/mu-plugins": "./tests/e2e/wordpress-files/mu-plugins",

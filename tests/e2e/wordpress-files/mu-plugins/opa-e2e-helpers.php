@@ -83,6 +83,23 @@ add_action(
 				wp_remote_get( 'http://localhost/wp-json/?marker=inner-' . $marker, array( 'timeout' => 10 ) );
 				break;
 
+			case 'sleep':
+				usleep( 300000 );
+				break;
+
+			case 'slow_http':
+				wp_remote_get( 'http://localhost/?opa_e2e=sleep&marker=inner-' . $marker, array( 'timeout' => 10 ) );
+				break;
+
+			case 'slow_file':
+				// Reading from a process that waits before answering makes a slow, real file read.
+				$handle = popen( 'sleep 0.3; echo done', 'r' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Deliberately slow read.
+				fread( $handle, 100 ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Deliberately slow read.
+				pclose( $handle );
+				file_put_contents( get_temp_dir() . 'opa-e2e.txt', $marker ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Test file.
+				file_get_contents( get_temp_dir() . 'opa-e2e.txt' ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- Test file.
+				break;
+
 			case 'schedule_cron':
 				wp_schedule_single_event( time() - 1, 'opa_e2e_cron_task', array( $marker ) );
 				// WordPress skips a cron run requested within a minute of the previous one. Clear that

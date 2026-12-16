@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import {
 	ADMIN_STORAGE_STATE,
+	EXTENSION_ENABLED,
 	SERVICE_NAME,
 	SETTINGS_URL,
 	readSpans,
@@ -49,6 +50,18 @@ test.describe('Settings screen', () => {
 		await expect(checks.filter({ hasText: 'Composer Dependencies' })).toContainText(
 			'Composer dependencies are installed',
 		);
+	});
+
+	test('The status tab reports whether the PHP extension is loaded', async ({ page }) => {
+		await page.goto(`${SETTINGS_URL}&tab=status`);
+
+		// This also confirms the tests site matches the mode the tests were started in.
+		const check = page.locator('.opa-check-item').filter({ hasText: 'PHP Extension Loaded' });
+		if (EXTENSION_ENABLED) {
+			await expect(check).not.toContainText('Extension not loaded');
+		} else {
+			await expect(check).toContainText('Extension not loaded');
+		}
 	});
 
 	for (const [tab, heading] of [
@@ -141,6 +154,14 @@ test.describe('Built-in test suite', () => {
 			spansOfTrace(traceId).find((item) => item.parentSpanId === ''),
 		);
 		expect(String(span.attributes['http.target'])).toContain('admin-ajax.php');
+
+		// The query span itself needs the PHP extension.
+		if (EXTENSION_ENABLED) {
+			const querySpan = await waitFor(`a query span in trace ${traceId}`, () =>
+				spansOfTrace(traceId).find((item) => item.name === 'mysqli_query'),
+			);
+			expect(String(querySpan.attributes['opa.db.statement'])).toContain('SLEEP');
+		}
 	});
 });
 
