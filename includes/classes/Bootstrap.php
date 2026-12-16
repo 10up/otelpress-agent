@@ -15,23 +15,23 @@ if ( ! defined( 'OPA_VERSION' ) ) {
 	define( 'OPA_VERSION', '1.0.0' );
 }
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\StatusCode;
-use OPA\Vendor_Prefixed\OpenTelemetry\Context\Context;
-use OPA\Vendor_Prefixed\OpenTelemetry\Contrib\Otlp\LogsExporter;
-use OPA\Vendor_Prefixed\OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
-use OPA\Vendor_Prefixed\OpenTelemetry\Contrib\Otlp\SpanExporter;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Common\Attribute\Attributes;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Logs\LoggerProviderBuilder;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Logs\LoggerProviderInterface;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Logs\Processor\BatchLogRecordProcessor;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Resource\ResourceInfo;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\Sampler\AlwaysOnSampler;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\Sampler\ParentBased;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\TracerProvider;
-use OPA\Vendor_Prefixed\OpenTelemetry\SemConv\ResourceAttributes;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\StatusCode;
+use OPA\VendorPrefixed\OpenTelemetry\Context\Context;
+use OPA\VendorPrefixed\OpenTelemetry\Contrib\Otlp\LogsExporter;
+use OPA\VendorPrefixed\OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
+use OPA\VendorPrefixed\OpenTelemetry\Contrib\Otlp\SpanExporter;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Common\Attribute\Attributes;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Logs\LoggerProviderBuilder;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Logs\LoggerProviderInterface;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Logs\Processor\BatchLogRecordProcessor;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Resource\ResourceInfo;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\Sampler\AlwaysOnSampler;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\Sampler\ParentBased;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\TracerProvider;
+use OPA\VendorPrefixed\OpenTelemetry\SemConv\ResourceAttributes;
 
 /**
  * Bootstrap Class
@@ -85,14 +85,14 @@ class Bootstrap {
 	/**
 	 * Root span for the HTTP request.
 	 *
-	 * @var \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface|null
+	 * @var \OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface|null
 	 */
 	private $root_span = null;
 
 	/**
 	 * Root scope for context activation.
 	 *
-	 * @var \OPA\Vendor_Prefixed\OpenTelemetry\Context\ScopeInterface|null
+	 * @var \OPA\VendorPrefixed\OpenTelemetry\Context\ScopeInterface|null
 	 */
 	private $root_scope = null;
 
@@ -151,7 +151,7 @@ class Bootstrap {
 	 */
 	public function initialize() {
 		// Check if OpenTelemetry classes are available.
-		if ( ! class_exists( 'OPA\Vendor_Prefixed\OpenTelemetry\API\Globals' ) ) {
+		if ( ! class_exists( 'OPA\VendorPrefixed\OpenTelemetry\API\Globals' ) ) {
 			return false;
 		}
 
@@ -320,7 +320,7 @@ class Bootstrap {
 	private function create_span_processor( SpanExporter $exporter ) {
 		return new BatchSpanProcessor(
 			$exporter,
-			\OPA\Vendor_Prefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
+			\OPA\VendorPrefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
 			2048, // maxQueueSize.
 			100,  // scheduledDelayMillis - flush every 100ms for faster export.
 			2000, // exportTimeoutMillis.
@@ -376,7 +376,7 @@ class Bootstrap {
 	private function create_log_processor( LogsExporter $exporter ) {
 		return new BatchLogRecordProcessor(
 			$exporter,
-			\OPA\Vendor_Prefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
+			\OPA\VendorPrefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
 			2048, // maxQueueSize.
 			100,  // scheduledDelayMillis - flush every 100ms for faster export.
 			2000, // exportTimeoutMillis.
@@ -420,7 +420,7 @@ class Bootstrap {
 			$parent_context = Context::getCurrent();
 			if ( ! empty( $_SERVER['HTTP_TRACEPARENT'] ) ) {
 				// Use TraceContextPropagator to extract parent context.
-				$propagator = \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\Propagation\TraceContextPropagator::getInstance();
+				$propagator = \OPA\VendorPrefixed\OpenTelemetry\API\Trace\Propagation\TraceContextPropagator::getInstance();
 				$carrier    = array(
 					'traceparent' => $_SERVER['HTTP_TRACEPARENT'],
 				);
@@ -614,7 +614,7 @@ class Bootstrap {
 	 *
 	 * @param string $name Tracer name.
 	 * @param string $version Tracer version.
-	 * @return \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\TracerInterface|null
+	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\TracerInterface|null
 	 */
 	public function get_tracer( $name = 'wordpress', $version = '1.0.0' ) {
 		if ( ! $this->tracer_provider ) {
@@ -627,7 +627,7 @@ class Bootstrap {
 	/**
 	 * Get root span.
 	 *
-	 * @return \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface|null
+	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface|null
 	 */
 	public function get_root_span() {
 		return $this->root_span;

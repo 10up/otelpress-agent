@@ -82,7 +82,7 @@
   "extra": {
     "strauss": {
       "target_directory": "vendor-prefixed",
-      "namespace_prefix": "OPA\\Vendor_Prefixed",
+      "namespace_prefix": "OPA\\VendorPrefixed",
       "classmap_prefix": "OPA_Vendor_Prefixed_",
       "update_call_sites": true,
       "include_root_autoload": true,
