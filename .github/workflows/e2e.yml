@@ -15,17 +15,22 @@ on:
 
 jobs:
   e2e:
-    name: E2E (PHP ${{ matrix.php }})
+    name: E2E (PHP ${{ matrix.php }}${{ matrix.extension && ', with extension' || '' }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # A new push to a pull request cancels the runs still in progress for the previous push.
     concurrency:
-      group: e2e-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}-${{ matrix.php }}
+      group: e2e-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}-${{ matrix.php }}-${{ matrix.extension }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     strategy:
       fail-fast: false
       matrix:
         php: ['8.2', '8.3', '8.4', '8.5']
+        # The OpenTelemetry PHP extension is optional: it adds the database, file, and
+        # outgoing request spans. The plugin has to work with and without it.
+        extension: [false, true]
+    env:
+      OPA_E2E_EXTENSION: ${{ matrix.extension && '1' || '0' }}
 
     steps:
     - name: Checkout
@@ -73,7 +78,8 @@ jobs:
       run: npm run env:start
 
     - name: Show the PHP version of the tests site
-      run: npx wp-env run tests-cli -- php -v
+      run: |
+        npx wp-env run tests-wordpress -- php -r 'echo "PHP ", PHP_VERSION, " / opentelemetry extension ", phpversion( "opentelemetry" ) ?: "not loaded", "\n";'
 
     - name: Run the tests
       run: npm run playwright:test
@@ -88,7 +94,7 @@ jobs:
       if: failure()
       uses: actions/upload-artifact@v7
       with:
-        name: e2e-php-${{ matrix.php }}
+        name: e2e-php-${{ matrix.php }}${{ matrix.extension && '-extension' || '' }}
         retention-days: 5
         path: |
           tests/e2e/playwright-report/

@@ -14,6 +14,13 @@ export const TELEMETRY_FILE = path.resolve(
 
 export const SERVICE_NAME = 'otelpress-e2e';
 
+/**
+ * Whether the tests site runs with the OpenTelemetry PHP extension, which provides the
+ * database, file, and outgoing request spans. Set by `OPA_E2E_EXTENSION=1`, the same
+ * variable bin/setup-e2e-env.sh uses to install it.
+ */
+export const EXTENSION_ENABLED = process.env.OPA_E2E_EXTENSION === '1';
+
 export type AttributeValue = string | number | boolean | null;
 
 export interface Span {

@@ -116,12 +116,15 @@ npm run env:stop
 
 To run the site on another PHP version, create a `.wp-env.override.json` file with, for example, `{ "phpVersion": "8.5" }`, and run `npx wp-env start --update && npm run e2e:setup`.
 
+After switching to a branch that does not have the `tests/e2e` directory and back, restart the environment (`npm run env:stop && npm run env:start`): the plugin is mounted on a directory inside it.
+
 Useful to know when writing tests:
 
 - The collector's output is `tests/e2e/collector/output/telemetry.jsonl`, one OTLP export per line. `tests/e2e/specs/utils.ts` has helpers to read it.
 - `tests/e2e/wordpress-files/mu-plugins/opa-e2e-helpers.php` triggers specific behavior (a warning, a slow hook, a log record) when a URL has `?opa_e2e=<scenario>`.
 - The last step of every run fails if `wp-content/debug.log` has an entry the tests did not cause on purpose.
-- The OpenTelemetry PHP extension is not installed in the tests site, so the spans it provides (database queries, file I/O, outgoing HTTP requests) are not covered yet.
+- The OpenTelemetry PHP extension is optional, so the suite runs in two modes. By default the tests site does not have it. To test the spans it provides (database queries, file reads, outgoing HTTP requests), set `OPA_E2E_EXTENSION=1` for both the setup and the run: `OPA_E2E_EXTENSION=1 npm run e2e:setup && OPA_E2E_EXTENSION=1 npm run playwright:test`. Run `npm run e2e:setup` without the variable to remove it again. CI runs both modes on every PHP version.
+- `wp-env start` recreates the WordPress container when the configuration changes, which removes the extension; run the setup again afterwards.
 
 ### Built-in Test Suite
 

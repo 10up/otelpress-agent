@@ -17,6 +17,25 @@ run sh -c 'grep -q "otelpress-agent/bootstrap.php" /var/www/html/wp-config.php' 
 	exit 1
 }
 
+# The OpenTelemetry PHP extension, which provides the database, file, and outgoing
+# request spans. Set OPA_E2E_EXTENSION=1 to test with it; it is off by default.
+# The tests-wordpress image allows sudo and ships the tools PECL needs.
+INI="/usr/local/etc/php/conf.d/docker-php-ext-opentelemetry.ini"
+if [ "${OPA_E2E_EXTENSION:-0}" = "1" ]; then
+	npx wp-env run tests-wordpress -- sh -c "
+		set -e
+		ls /usr/local/lib/php/extensions/*/opentelemetry.so > /dev/null 2>&1 || sudo pecl install opentelemetry > /tmp/pecl.log 2>&1 || { tail -20 /tmp/pecl.log; exit 1; }
+		echo 'extension=opentelemetry' | sudo tee $INI > /dev/null
+		sudo apache2ctl graceful 2> /dev/null
+	"
+	echo "OpenTelemetry PHP extension: enabled"
+else
+	npx wp-env run tests-wordpress -- sh -c "
+		if [ -f $INI ]; then sudo rm $INI; sudo apache2ctl graceful 2> /dev/null; fi
+	"
+	echo "OpenTelemetry PHP extension: disabled"
+fi
+
 run wp rewrite structure '/%postname%/' --hard
 run sh -c ': > /var/www/html/wp-content/debug.log'
 

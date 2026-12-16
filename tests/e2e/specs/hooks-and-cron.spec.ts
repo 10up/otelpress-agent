@@ -33,6 +33,23 @@ test.describe('Hooks, outgoing requests, and cron', () => {
 		expect(spansOfTrace(requestSpan.traceId).filter((span) => span.name === 'hook.wp')).toHaveLength(1);
 	});
 
+	// Known issue (#17): when a timed hook has a single callback, removing it to wrap it empties the
+	// hook, WordPress discards the hook object, and the "already wrapped" marker is set on the
+	// discarded one. The callback is wrapped again on `wp_loaded` and reported twice.
+	test.fixme('A slow callback that is the only one on its hook gets exactly one child span', async ({
+		request,
+	}) => {
+		const marker = uniqueMarker();
+		await request.get(`/?opa_e2e=sleep&marker=${marker}`);
+
+		const requestSpan = await waitForRequestSpan(marker);
+		await waitFor('the slow hook span', () =>
+			spansOfTrace(requestSpan.traceId).find((span) => span.name === 'hook.wp'),
+		);
+
+		expect(spansOfTrace(requestSpan.traceId).filter((span) => span.name === 'hook.wp')).toHaveLength(1);
+	});
+
 	test('A fast hook does not get a child span', async ({ request }) => {
 		const marker = uniqueMarker();
 		await request.get(`/?marker=${marker}`);
