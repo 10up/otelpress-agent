@@ -156,7 +156,7 @@ class TestSuite {
 	 */
 	public function ajax_run_test() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_run_test' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_run_test' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -351,7 +351,7 @@ class TestSuite {
 		echo '<p>Triggering a PHP notice by accessing undefined variable...</p>';
 
 		// Trigger a notice.
-		echo $undefined_variable;
+		echo $undefined_variable; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Deliberately undefined, to trigger a PHP warning.
 
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
@@ -386,20 +386,20 @@ class TestSuite {
 		echo '<h4>Slow Database Query Test</h4>';
 		printf(
 			'<p>Executing a slow database query (SLEEP %.3f seconds, threshold: %dms)...</p>',
-			$delay_seconds,
-			$threshold_ms
+			(float) $delay_seconds,
+			(int) $threshold_ms
 		);
 
 		$start = microtime( true );
-		$wpdb->query( sprintf( 'SELECT SLEEP(%.3f)', $delay_seconds ) );
+		$wpdb->query( $wpdb->prepare( 'SELECT SLEEP(%f)', $delay_seconds ) );
 		$duration = microtime( true ) - $start;
 
 		echo '<p style="color: #28a745;">✓ Query completed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
-		printf( '• Child span for database query (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
-		printf( '• Query text: SELECT SLEEP(%.3f)<br>', $delay_seconds );
-		printf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
+		printf( '• Child span for database query (threshold: %dms = %.3fs)<br>', (int) $threshold_ms, (float) ( $threshold_ms / 1000 ) );
+		printf( '• Query text: SELECT SLEEP(%.3f)<br>', (float) $delay_seconds );
+		printf( '• Duration: ~%.3f seconds<br>', (float) $delay_seconds );
 		echo '• Span name should indicate it\'s a database operation';
 		echo '</div>';
 	}
@@ -427,8 +427,8 @@ class TestSuite {
 		echo '<h4>Slow Hook Execution Test</h4>';
 		printf(
 			'<p>Executing a slow WordPress hook (%.3f seconds, threshold: %dms)...</p>',
-			$delay_seconds,
-			$threshold_ms
+			(float) $delay_seconds,
+			(int) $threshold_ms
 		);
 
 		// Add a slow hook callback.
@@ -446,9 +446,9 @@ class TestSuite {
 		echo '<p style="color: #28a745;">✓ Hook executed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
-		printf( '• Child span for hook execution (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+		printf( '• Child span for hook execution (threshold: %dms = %.3fs)<br>', (int) $threshold_ms, (float) ( $threshold_ms / 1000 ) );
 		echo '• Hook name: opa_test_slow_hook<br>';
-		printf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
+		printf( '• Duration: ~%.3f seconds<br>', (float) $delay_seconds );
 		echo '• Callback information if available';
 		echo '</div>';
 	}
@@ -475,8 +475,8 @@ class TestSuite {
 		echo '<h4>Slow External Request Test</h4>';
 		printf(
 			'<p>Making a slow external HTTP request (%d seconds, threshold: %dms)...</p>',
-			$delay_seconds,
-			$threshold_ms
+			(int) $delay_seconds,
+			(int) $threshold_ms
 		);
 
 		// Use httpbin.org delay endpoint to simulate slow request.
@@ -493,9 +493,9 @@ class TestSuite {
 			echo '<p style="color: #28a745;">✓ Request completed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 			echo '<div class="opa-test-output">';
 			echo '<strong>What to look for:</strong><br>';
-			printf( '• Child span for HTTP request (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+			printf( '• Child span for HTTP request (threshold: %dms = %.3fs)<br>', (int) $threshold_ms, (float) ( $threshold_ms / 1000 ) );
 			printf( '• URL: %s<br>', esc_html( $url ) );
-			printf( '• Duration: ~%d seconds<br>', $delay_seconds );
+			printf( '• Duration: ~%d seconds<br>', (int) $delay_seconds );
 			echo '• HTTP status code: 200';
 			echo '</div>';
 		}
@@ -521,7 +521,7 @@ class TestSuite {
 
 		// Error 1: Notice.
 		echo '<p>1. Triggering notice...</p>';
-		echo $undefined_var_1;
+		echo $undefined_var_1; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Deliberately undefined, to trigger a PHP warning.
 
 		// Error 2: Warning.
 		echo '<p>2. Triggering warning...</p>';
@@ -530,7 +530,7 @@ class TestSuite {
 
 		// Error 3: Another notice.
 		echo '<p>3. Triggering another notice...</p>';
-		echo $undefined_var_2;
+		echo $undefined_var_2; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Deliberately undefined, to trigger a PHP warning.
 
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
@@ -593,7 +593,7 @@ class TestSuite {
 		// 4. Database Operations.
 		echo '<h5>4. Database Operations</h5>';
 		global $wpdb;
-		$wpdb->query( sprintf( 'SELECT SLEEP(%.3f)', $query_delay_seconds ) );
+		$wpdb->query( $wpdb->prepare( 'SELECT SLEEP(%f)', $query_delay_seconds ) );
 		echo '<p style="color: #28a745;">✓ Database operations completed</p>';
 
 		// Cleanup.
@@ -607,7 +607,7 @@ class TestSuite {
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
 		echo '• Child spans for slow operations only (based on thresholds)<br>';
-		printf( '• Database query span (~%.3fs > %dms threshold)<br>', $query_delay_seconds, $query_threshold_ms );
+		printf( '• Database query span (~%.3fs > %dms threshold)<br>', (float) $query_delay_seconds, (int) $query_threshold_ms );
 		echo '• File I/O, serialization spans only if they exceed thresholds<br>';
 		echo '• Clean transaction name and timing';
 		echo '</div>';

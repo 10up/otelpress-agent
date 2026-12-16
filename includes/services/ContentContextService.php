@@ -19,11 +19,15 @@ namespace OPA\Services;
 class ContentContextService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
 
 	/**
+	 * Config.
+	 *
 	 * @var \OPA\Config
 	 */
 	private $config;

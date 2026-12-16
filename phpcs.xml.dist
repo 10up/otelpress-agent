@@ -9,6 +9,11 @@
 	<rule ref="10up-Default" />
 	<rule ref="PHPCompatibilityWP" />
 
+	<!-- The test scripts run outside WordPress, so its sanitizing functions are not available. -->
+	<rule ref="WordPress.Security.ValidatedSanitizedInput">
+		<exclude-pattern>/tests/*.php</exclude-pattern>
+	</rule>
+
 	<config name="text_domain" value="otelpress-agent"/>
 	<config name="testVersion" value="8.2-"/>
 </ruleset>

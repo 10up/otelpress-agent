@@ -210,7 +210,7 @@ class Settings {
 			id="opa_trace_url_pattern"
 			value="<?php echo esc_attr( $current_value ); ?>"
 			class="regular-text code"
-			<?php echo $disabled; ?>
+			<?php echo esc_attr( $disabled ); ?>
 			placeholder="https://your-collector.com/trace/{trace_id}"
 		/>
 
@@ -268,7 +268,7 @@ class Settings {
 				id="opa_admin_bar_indicator"
 				value="1"
 				<?php checked( $current_value, true ); ?>
-				<?php echo $disabled; ?>
+				<?php echo esc_attr( $disabled ); ?>
 			/>
 			<?php esc_html_e( 'Show trace information in the WordPress admin bar', 'otelpress-agent' ); ?>
 		</label>
@@ -512,7 +512,7 @@ class Settings {
 				'label'   => __( 'Distributed Tracing', 'otelpress-agent' ),
 				'status'  => ! empty( $_SERVER['HTTP_TRACEPARENT'] ),
 				'message' => ! empty( $_SERVER['HTTP_TRACEPARENT'] )
-					? sprintf( __( 'Trace context detected: %s', 'otelpress-agent' ), substr( $_SERVER['HTTP_TRACEPARENT'], 0, 50 ) . '...' )
+					? sprintf( __( 'Trace context detected: %s', 'otelpress-agent' ), substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_TRACEPARENT'] ) ), 0, 50 ) . '...' )
 					: __( 'No incoming trace context detected - distributed tracing not configured', 'otelpress-agent' ),
 				'info'    => true, // Informational only, doesn't affect overall status
 			],
@@ -695,8 +695,8 @@ class Settings {
 								$icon_class  = ( $is_info && ! $check['status'] ) ? 'opa-check-info' : ( $check['status'] ? 'opa-check-success' : ( $is_warning ? 'opa-check-warning' : 'opa-check-error' ) );
 								$icon_symbol = ( $is_info && ! $check['status'] ) ? 'ℹ' : ( $check['status'] ? '✓' : ( $is_warning ? '⚠' : '✗' ) );
 								?>
-								<span class="opa-check-icon <?php echo $icon_class; ?>">
-									<?php echo $icon_symbol; ?>
+								<span class="opa-check-icon <?php echo esc_attr( $icon_class ); ?>">
+									<?php echo esc_html( $icon_symbol ); ?>
 								</span>
 								<strong><?php echo esc_html( $check['label'] ); ?>:</strong>
 								<?php echo esc_html( $check['message'] ); ?>
@@ -709,7 +709,7 @@ class Settings {
 									if ( ! empty( $guide ) ) :
 										$guide_class = $is_info ? 'opa-troubleshooting-info' : 'opa-troubleshooting';
 										?>
-										<div class="<?php echo $guide_class; ?>">
+										<div class="<?php echo esc_attr( $guide_class ); ?>">
 											<strong class="opa-troubleshooting-title">
 												<?php echo esc_html( $guide['title'] ); ?>
 											</strong>
@@ -1277,7 +1277,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	public function ajax_retest_status() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_retest_status' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_retest_status' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -1397,7 +1397,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	public function ajax_enable_debug_mode() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_enable_debug_mode' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_enable_debug_mode' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -1445,7 +1445,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	public function ajax_disable_debug_mode() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_disable_debug_mode' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_disable_debug_mode' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 

@@ -536,7 +536,7 @@ class HookPerformanceService {
 				$in_wp_content = false !== strpos( $file, '/wp-content/' );
 				$is_plugin_dir = strpos( $file, $plugin_dir );
 
-				if ( $file && $in_wp_content && $is_plugin_dir !== 0 ) {
+				if ( $file && $in_wp_content && 0 !== $is_plugin_dir ) {
 					if ( preg_match( '#/wp-content/(plugins|themes|mu-plugins)/(.+)$#', $file, $matches ) ) {
 						$location = $matches[1] . '/' . $matches[2];
 

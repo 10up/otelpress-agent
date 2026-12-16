@@ -100,7 +100,7 @@ class CronPerformanceService {
 	 */
 	private function is_cli_cron_command() {
 		if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
-			$args = implode( ' ', $_SERVER['argv'] );
+			$args = implode( ' ', $_SERVER['argv'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string.
 			return strpos( $args, 'cron' ) !== false;
 		}
 		return false;

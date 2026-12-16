@@ -21,26 +21,36 @@ use OPA\VendorPrefixed\OpenTelemetry\API\Trace\StatusCode;
 class ErrorRecordingService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
 
 	/**
-	 * @var int Error count limiter
+	 * Error count limiter.
+	 *
+	 * @var int
 	 */
 	private $error_count = 0;
 
 	/**
-	 * @var int Maximum errors to record per request
+	 * Maximum errors to record per request.
+	 *
+	 * @var int
 	 */
 	private $max_errors = 10;
 
 	/**
-	 * @var callable|null Previous error handler
+	 * Previous error handler.
+	 *
+	 * @var callable|null
 	 */
 	private $previous_error_handler = null;
 
 	/**
+	 * Config.
+	 *
 	 * @var \OPA\Config
 	 */
 	private $config;
@@ -90,7 +100,8 @@ class ErrorRecordingService {
 	/**
 	 * Handle uncaught exceptions
 	 *
-	 * @param \Throwable $exception
+	 * @param \Throwable $exception The uncaught exception.
+	 * @throws \Throwable Always, so WordPress can handle the exception.
 	 */
 	public function handle_exception( \Throwable $exception ) {
 		$this->record_error( $exception->getMessage(), $exception );
@@ -188,7 +199,7 @@ class ErrorRecordingService {
 	/**
 	 * Record wp_die calls
 	 *
-	 * @param string $function
+	 * @param string $function The current wp_die handler.
 	 * @return string
 	 */
 	public function record_wp_die( $function ) {

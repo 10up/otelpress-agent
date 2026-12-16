@@ -233,7 +233,7 @@ class LowLevelInstrumentation {
 	private static function register_mysqli_hooks() {
 		// Hook mysqli::query.
 		\OpenTelemetry\Instrumentation\hook(
-			\mysqli::class,
+			\mysqli::class, // phpcs:ignore WordPress.DB.RestrictedClasses.mysql__mysqli -- Hooks the class to measure queries; it does not query the database.
 			'query',
 			pre: function ( $mysqli, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) {
 				$capture_backtraces = self::should_capture_backtraces();
@@ -359,10 +359,6 @@ class LowLevelInstrumentation {
 			null,
 			'call_user_func_array',
 			pre: function ( $obj, array $params, ?string $class, string $function, ?string $filename, ?int $lineno ) use ( $threshold, $capture_backtraces ) {
-				static $count = 0;
-				if ( ++$count <= 3 ) {
-				}
-
 				// Check if we're being called from WordPress hook execution.
 				$hook_context = self::detect_wordpress_hook_context();
 
@@ -441,7 +437,7 @@ class LowLevelInstrumentation {
 
 		foreach ( $backtrace as $frame ) {
 			// Look for WP_Hook::apply_filters or WP_Hook::do_action.
-			if ( isset( $frame['class'] ) && $frame['class'] === 'WP_Hook' &&
+			if ( isset( $frame['class'] ) && 'WP_Hook' === $frame['class'] &&
 				isset( $frame['function'] ) && in_array( $frame['function'], array( 'apply_filters', 'do_action' ), true ) ) {
 
 				// Try to get hook name from the frame's object.
@@ -516,7 +512,7 @@ class LowLevelInstrumentation {
 		$threshold = self::get_threshold_for( $type );
 
 		// Track statistics.
-		$stat_category = $type === 'mysqli' ? 'db.query' : self::get_stat_category( $type, $operation );
+		$stat_category = 'mysqli' === $type ? 'db.query' : self::get_stat_category( $type, $operation );
 		self::track_stat( $stat_category, $duration, $duration >= $threshold );
 
 		// Create span if threshold exceeded.
@@ -533,7 +529,7 @@ class LowLevelInstrumentation {
 	 * @return string
 	 */
 	private static function get_stat_category( $type, $operation ) {
-		if ( $type === 'http' ) {
+		if ( 'http' === $type ) {
 			return 'http.request';
 		}
 
@@ -628,7 +624,7 @@ class LowLevelInstrumentation {
 		if ( $exception ) {
 			$span->recordException( $exception );
 			$span->setStatus( StatusCode::STATUS_ERROR, $exception->getMessage() );
-		} elseif ( $type === 'http' ) {
+		} elseif ( 'http' === $type ) {
 			// Special handling for HTTP status codes.
 			$http_code = self::get_http_status_code( $operation, $params );
 			if ( $http_code && $http_code >= 500 ) {

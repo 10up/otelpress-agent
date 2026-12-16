@@ -261,10 +261,8 @@ class Plugin {
 		// Low-level instrumentation (enabled by default, but backtrace disabled).
 		// Only register if early instrumentation wasn't already registered from wp-config.php.
 		if ( $this->config->is_enabled( 'low_level_instrumentation' ) ) {
-			// Check if early instrumentation was registered.
-			if ( $this->bootstrap->has_early_instrumentation() ) {
-				// Early instrumentation already registered - skip late instrumentation.
-			} else {
+			// Skip when early instrumentation was already registered from wp-config.php.
+			if ( ! $this->bootstrap->has_early_instrumentation() ) {
 				// Fallback: register late instrumentation (for users not using bootstrap in wp-config.php).
 				if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 					error_log( 'OPA: Registering late low-level instrumentation hooks (fallback mode)' );
