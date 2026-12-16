@@ -55,7 +55,7 @@ jobs:
       run: composer install
 
     - name: Check PHP syntax
-      run: find . -name '*.php' -not -path './vendor/*' -not -path './vendor-prefixed/*' -print0 | xargs -0 -n1 php -d error_reporting=-1 -d display_errors=1 -l > /dev/null
+      run: find . -type f -name '*.php' -not -path './node_modules/*' -not -path './vendor/*' -not -path './vendor-prefixed/*' -print0 | xargs -0 -n1 php -d error_reporting=-1 -d display_errors=1 -l > /dev/null
 
     - name: Dependency security check
       run: composer test:dependencies

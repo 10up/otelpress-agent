@@ -1,0 +1,25 @@
+{
+  "env": {
+    "tests": {
+      "config": {
+        "WP_DEBUG": true,
+        "WP_DEBUG_LOG": true,
+        "WP_DEBUG_DISPLAY": false,
+        "WP_ENVIRONMENT_TYPE": "local",
+        "WP_OTEL_ENDPOINT": "http://host.docker.internal:4328",
+        "WP_OTEL_SERVICE_NAME": "otelpress-e2e",
+        "WP_OTEL_CRON_SERVICE_NAME": "otelpress-e2e-cron",
+        "WP_OTEL_ENVIRONMENT": "e2e",
+        "WP_OTEL_ENABLE_LOG_EXPORT": true,
+        "WP_OTEL_ENABLE_HOOK_TRACING": true,
+        "WP_OTEL_SLOW_CRON_THRESHOLD": 10,
+        "WP_OTEL_SHOW_ADMIN_BAR_INDICATOR": true,
+        "WP_OTEL_TRACE_URL_PATTERN": "http://localhost:8889/trace/{trace_id}"
+      },
+      "mappings": {
+        "wp-content/mu-plugins": "./tests/e2e/wordpress-files/mu-plugins",
+        "wp-content/mu-plugins/otelpress-agent": "."
+      }
+    }
+  }
+}
