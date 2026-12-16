@@ -52,6 +52,7 @@
     "test": "phpunit",
     "test:dependencies": "@php tests/dependency-security.php",
     "test:smoke": "@php tests/smoke/run.php",
+    "check-versions": "@php tests/check-versions.php",
     "maybe-download-strauss": "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar'",
     "prefix-namespaces": [
       "@maybe-download-strauss",
