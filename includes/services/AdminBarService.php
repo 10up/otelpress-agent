@@ -518,16 +518,11 @@ class AdminBarService {
 				wp_send_json_error( [ 'message' => __( 'Failed to parse saved configuration', 'otelpress-agent' ) ] );
 			}
 
-			// Create cookie data.
-			$cookie_data = [
-				'version'   => 1,
-				'app_key'   => $this->config->get_debug_app_key(),
-				'timestamp' => time(),
-				'config'    => $config,
-			];
+			$cookie_value = $this->config->create_debug_cookie_value( $config );
 
-			// Encode as base64 JSON.
-			$cookie_value = base64_encode( wp_json_encode( $cookie_data ) );
+			if ( '' === $cookie_value ) {
+				wp_send_json_error( [ 'message' => __( 'Debug mode is not available because AUTH_KEY and AUTH_SALT are not defined in wp-config.php.', 'otelpress-agent' ) ] );
+			}
 
 			wp_send_json_success(
 				[

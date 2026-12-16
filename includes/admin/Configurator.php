@@ -181,17 +181,12 @@ class Configurator {
 
 		// If debug cookie is active, regenerate cookie value with new config.
 		if ( $this->config->is_debug_cookie_active() ) {
-			$cookie_data = array(
-				'version'   => 1,
-				'app_key'   => $this->config->get_debug_app_key(),
-				'timestamp' => time(),
-				'config'    => $sanitized,
-			);
-
-			$cookie_value = base64_encode( wp_json_encode( $cookie_data ) );
+			$cookie_value = $this->config->create_debug_cookie_value( $sanitized );
 
 			// Store cookie value in transient for JavaScript to pick up.
-			set_transient( 'opa_updated_debug_cookie_' . get_current_user_id(), $cookie_value, 60 );
+			if ( '' !== $cookie_value ) {
+				set_transient( 'opa_updated_debug_cookie_' . get_current_user_id(), $cookie_value, 60 );
+			}
 		}
 
 		return wp_json_encode( $sanitized );
