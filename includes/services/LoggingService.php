@@ -58,6 +58,7 @@ class LoggingService {
 				$this->logger = $logger_provider->getLogger( 'WordPress', '1.0.0' );
 			}
 		} catch ( \Exception $e ) {
+			// Logging stays disabled when the logger cannot be created.
 		}
 	}
 

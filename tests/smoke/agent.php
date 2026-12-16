@@ -9,7 +9,6 @@
  */
 
 error_reporting( E_ALL );
-ini_set( 'display_errors', 'stderr' );
 
 $_SERVER['REQUEST_METHOD'] = 'GET';
 $_SERVER['REQUEST_URI']    = '/smoke-test';

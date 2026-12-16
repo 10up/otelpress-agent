@@ -19,6 +19,8 @@ namespace OPA\Services;
 class TransactionNamingService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
@@ -26,7 +28,7 @@ class TransactionNamingService {
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager $span_manager
+	 * @param SpanManager $span_manager Span manager.
 	 */
 	public function __construct( SpanManager $span_manager ) {
 		$this->span_manager = $span_manager;
@@ -69,7 +71,7 @@ class TransactionNamingService {
 	/**
 	 * Determine transaction name based on WordPress query
 	 *
-	 * @param \WP_Query $wp_query
+	 * @param \WP_Query $wp_query The main query.
 	 * @return string|null
 	 */
 	private function determine_frontend_transaction( $wp_query ) {
@@ -167,12 +169,12 @@ class TransactionNamingService {
 		switch ( $pagenow ) {
 			case 'post.php':
 			case 'post-new.php':
-				$transaction = 'WordPress: Admin - ' . ( $typenow ?: 'post' ) . '/' . $action;
+				$transaction = 'WordPress: Admin - ' . ( $typenow ? $typenow : 'post' ) . '/' . $action;
 				break;
 
 			case 'edit-tags.php':
 			case 'term.php':
-				$transaction = 'WordPress: Admin - ' . ( $taxnow ?: 'taxonomy' ) . '/' . $action;
+				$transaction = 'WordPress: Admin - ' . ( $taxnow ? $taxnow : 'taxonomy' ) . '/' . $action;
 				break;
 
 			case 'admin-ajax.php':
@@ -242,13 +244,13 @@ class TransactionNamingService {
 		$action = '';
 
 		// Check $_POST first (admin forms), then $_GET (links).
-		$request_action = $_POST['action'] ?? $_GET['action'] ?? '';
+		$request_action = sanitize_key( wp_unslash( $_POST['action'] ?? $_GET['action'] ?? '' ) );
 		if ( ! empty( $request_action ) && '-1' !== $request_action ) {
-			$action = sanitize_key( $request_action );
+			$action = $request_action;
 		} else {
-			$request_action2 = $_POST['action2'] ?? $_GET['action2'] ?? '';
+			$request_action2 = sanitize_key( wp_unslash( $_POST['action2'] ?? $_GET['action2'] ?? '' ) );
 			if ( ! empty( $request_action2 ) && '-1' !== $request_action2 ) {
-				$action = sanitize_key( $request_action2 );
+				$action = $request_action2;
 			}
 		}
 
@@ -265,7 +267,8 @@ class TransactionNamingService {
 			return '';
 		}
 
-		$request_uri = $_SERVER['REQUEST_URI'];
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- Only used to name the span; invalid UTF-8 is removed because a span containing it cannot be exported.
+		$request_uri = wp_check_invalid_utf8( wp_unslash( $_SERVER['REQUEST_URI'] ), true );
 		$rest_prefix = rest_get_url_prefix();
 
 		// Find REST prefix in URI

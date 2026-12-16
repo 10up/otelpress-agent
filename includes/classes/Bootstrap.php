@@ -279,6 +279,7 @@ class Bootstrap {
 		// WP-CLI cron command execution.
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string; WordPress may not be loaded yet.
 				$args = implode( ' ', $_SERVER['argv'] );
 				if ( strpos( $args, 'cron' ) !== false ) {
 					return true;
@@ -413,19 +414,20 @@ class Bootstrap {
 		try {
 			$tracer = $this->tracer_provider->getTracer( 'wordpress-http', '1.0.0' );
 
-			$request_method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-			$request_uri    = $_SERVER['REQUEST_URI'] ?? '/';
+			$request_method = $this->get_server_string( 'REQUEST_METHOD', 'GET' );
+			$request_uri    = $this->get_server_string( 'REQUEST_URI', '/' );
 
 			// Extract incoming trace context from nginx (W3C Trace Context).
 			$parent_context = Context::getCurrent();
 			if ( ! empty( $_SERVER['HTTP_TRACEPARENT'] ) ) {
 				// Use TraceContextPropagator to extract parent context.
 				$propagator = \OPA\VendorPrefixed\OpenTelemetry\API\Trace\Propagation\TraceContextPropagator::getInstance();
-				$carrier    = array(
-					'traceparent' => $_SERVER['HTTP_TRACEPARENT'],
+				// The propagator validates both headers and discards malformed values; WordPress is not loaded yet.
+				$carrier = array(
+					'traceparent' => $_SERVER['HTTP_TRACEPARENT'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- See above.
 				);
 				if ( ! empty( $_SERVER['HTTP_TRACESTATE'] ) ) {
-					$carrier['tracestate'] = $_SERVER['HTTP_TRACESTATE'];
+					$carrier['tracestate'] = $_SERVER['HTTP_TRACESTATE']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- See above.
 				}
 				$parent_context = $propagator->extract( $carrier );
 			}
@@ -447,7 +449,7 @@ class Bootstrap {
 					'http.method' => $request_method,
 					'http.url'    => $this->get_request_url(),
 					'http.target' => $request_uri,
-					'http.host'   => $_SERVER['HTTP_HOST'] ?? 'unknown',
+					'http.host'   => $this->get_server_string( 'HTTP_HOST', 'unknown' ),
 				)
 			);
 
@@ -463,10 +465,36 @@ class Bootstrap {
 	 */
 	private function get_request_url() {
 		$protocol = ( isset( $_SERVER['HTTPS'] ) && 'on' === $_SERVER['HTTPS'] ) ? 'https' : 'http';
-		$host     = $_SERVER['HTTP_HOST'] ?? 'unknown';
-		$uri      = $_SERVER['REQUEST_URI'] ?? '/';
+		$host     = $this->get_server_string( 'HTTP_HOST', 'unknown' );
+		$uri      = $this->get_server_string( 'REQUEST_URI', '/' );
 
 		return $protocol . '://' . $host . $uri;
+	}
+
+	/**
+	 * Get a request value from `$_SERVER` as a valid UTF-8 string.
+	 *
+	 * The root span is created before WordPress loads, so WordPress sanitizing functions
+	 * are not available. The value is only used as telemetry (span name and attributes),
+	 * never as output. Invalid UTF-8 is replaced because a span containing it cannot be
+	 * exported, which would drop the trace of the whole request.
+	 *
+	 * @param string $key           Key in `$_SERVER`.
+	 * @param string $default_value Value to return when the key is not set.
+	 * @return string
+	 */
+	private function get_server_string( $key, $default_value ) {
+		if ( ! isset( $_SERVER[ $key ] ) || ! is_string( $_SERVER[ $key ] ) ) {
+			return $default_value;
+		}
+
+		$value = $_SERVER[ $key ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Made valid UTF-8 below; see the method description.
+
+		if ( function_exists( 'mb_scrub' ) ) {
+			return mb_scrub( $value, 'UTF-8' );
+		}
+
+		return (string) preg_replace( '/[^\x20-\x7E]/', '?', $value );
 	}
 
 	/**
@@ -827,11 +855,13 @@ class Bootstrap {
 		}
 
 		// Check if script is admin-ajax.php.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string; may run before WordPress loads.
 		if ( isset( $_SERVER['SCRIPT_FILENAME'] ) && false !== strpos( $_SERVER['SCRIPT_FILENAME'], 'admin-ajax.php' ) ) {
 			return true;
 		}
 
 		// Check for XMLHttpRequest header (standard AJAX indicator).
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only compared against a fixed string; may run before WordPress loads.
 		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && 'xmlhttprequest' === strtolower( $_SERVER['HTTP_X_REQUESTED_WITH'] ) ) {
 			return true;
 		}

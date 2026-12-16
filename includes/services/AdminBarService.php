@@ -493,7 +493,7 @@ class AdminBarService {
 	 */
 	public function ajax_toggle_debug_mode() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_toggle_debug_mode' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_toggle_debug_mode' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -504,7 +504,7 @@ class AdminBarService {
 
 		$mode = isset( $_POST['mode'] ) ? sanitize_key( $_POST['mode'] ) : '';
 
-		if ( $mode === 'enable' ) {
+		if ( 'enable' === $mode ) {
 			// Get saved configurator settings.
 			$saved = get_option( 'opa_configurator_settings', '' );
 
@@ -535,7 +535,7 @@ class AdminBarService {
 					'message'      => __( 'Debug mode enabled successfully', 'otelpress-agent' ),
 				]
 			);
-		} elseif ( $mode === 'disable' ) {
+		} elseif ( 'disable' === $mode ) {
 			wp_send_json_success(
 				[
 					'message' => __( 'Debug mode disabled successfully', 'otelpress-agent' ),

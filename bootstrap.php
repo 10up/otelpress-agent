@@ -18,6 +18,7 @@
 // Prevent direct access.
 if ( ! defined( 'ABSPATH' ) && ! defined( 'WPINC' ) ) {
 	// Allow loading from wp-config.php before ABSPATH is defined.
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only compared against a fixed file name; WordPress is not loaded yet.
 	if ( ! isset( $_SERVER['SCRIPT_FILENAME'] ) || basename( $_SERVER['SCRIPT_FILENAME'] ) !== 'wp-config.php' ) {
 		exit;
 	}

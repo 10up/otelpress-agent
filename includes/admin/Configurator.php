@@ -568,7 +568,7 @@ class Configurator {
 	 */
 	public function ajax_generate_snippet() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_generate_snippet' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_generate_snippet' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed', 'otelpress-agent' ) ) );
 		}
 
@@ -577,6 +577,7 @@ class Configurator {
 			wp_send_json_error( array( 'message' => __( 'Insufficient permissions', 'otelpress-agent' ) ) );
 		}
 
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON document; decoded and validated below.
 		$config_json = isset( $_POST['config'] ) ? wp_unslash( $_POST['config'] ) : '';
 		$config      = json_decode( $config_json, true );
 
@@ -596,7 +597,7 @@ class Configurator {
 	 */
 	public function ajax_load_debug_config() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_load_debug_config' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_load_debug_config' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Security check failed', 'otelpress-agent' ) ) );
 		}
 

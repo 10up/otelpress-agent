@@ -509,6 +509,7 @@ class Config {
 
 		try {
 			// Decode base64 JSON.
+			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Decoded and validated below; this runs before WordPress loads.
 			$decoded = base64_decode( $_COOKIE['otel_debug_cookie'], true );
 			if ( false === $decoded ) {
 				return null;

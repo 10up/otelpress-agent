@@ -21,17 +21,23 @@ use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 class TemplateContextService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
 
 	/**
+	 * Config.
+	 *
 	 * @var \OPA\Config
 	 */
 	private $config;
 
 	/**
-	 * @var array Active template spans
+	 * Active template spans.
+	 *
+	 * @var array
 	 */
 	private $active_spans = array();
 
@@ -77,6 +83,8 @@ class TemplateContextService {
 
 	/**
 	 * Start header template span
+	 *
+	 * @param string|null $name Name of the specific header file, if any.
 	 */
 	public function start_header_span( $name = null ) {
 		$this->start_template_span( 'header', $name ? "header-{$name}.php" : 'header.php' );
@@ -91,6 +99,8 @@ class TemplateContextService {
 
 	/**
 	 * Start footer template span
+	 *
+	 * @param string|null $name Name of the specific footer file, if any.
 	 */
 	public function start_footer_span( $name = null ) {
 		$this->start_template_span( 'footer', $name ? "footer-{$name}.php" : 'footer.php' );
@@ -105,6 +115,8 @@ class TemplateContextService {
 
 	/**
 	 * Start sidebar template span
+	 *
+	 * @param string|null $name Name of the specific sidebar file, if any.
 	 */
 	public function start_sidebar_span( $name = null ) {
 		$this->start_template_span( 'sidebar', $name ? "sidebar-{$name}.php" : 'sidebar.php' );
@@ -119,6 +131,10 @@ class TemplateContextService {
 
 	/**
 	 * Start template part span
+	 *
+	 * @param string      $slug The slug name for the generic template.
+	 * @param string|null $name The name of the specialized template, if any.
+	 * @param array       $args Additional arguments passed to the template.
 	 */
 	public function start_template_part_span( $slug, $name = null, $args = array() ) {
 		$template_name = $name ? "{$slug}-{$name}.php" : "{$slug}.php";
@@ -127,6 +143,10 @@ class TemplateContextService {
 
 	/**
 	 * End template part span
+	 *
+	 * @param string      $slug The slug name for the generic template.
+	 * @param string|null $name The name of the specialized template, if any.
+	 * @param array       $args Additional arguments passed to the template.
 	 */
 	public function end_template_part_span( $slug, $name = null, $args = array() ) {
 		$this->end_template_span( 'template_part' );
@@ -180,6 +200,7 @@ class TemplateContextService {
 			];
 
 		} catch ( \Exception $e ) {
+			// Tracing must never break template rendering.
 		}
 	}
 
@@ -211,6 +232,7 @@ class TemplateContextService {
 			unset( $this->active_spans[ $key ] );
 
 		} catch ( \Exception $e ) {
+			// Tracing must never break template rendering.
 		}
 	}
 
