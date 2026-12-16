@@ -35,9 +35,8 @@
   },
   "require-dev": {
     "phpunit/phpunit": "^9.0",
-    "wp-coding-standards/wpcs": "^3.0",
     "phpcompatibility/phpcompatibility-wp": "^2.0",
-    "dealerdirect/phpcodesniffer-composer-installer": "^1.0"
+    "10up/phpcs-composer": "dev-trunk"
   },
   "autoload": {
     "classmap": [
@@ -48,8 +47,8 @@
     ]
   },
   "scripts": {
-    "lint": "phpcs",
-    "lint:fix": "phpcbf",
+    "lint": "phpcs . -s",
+    "lint-fix": "phpcbf .",
     "test": "phpunit",
     "test:dependencies": "@php tests/dependency-security.php",
     "test:smoke": "@php tests/smoke/run.php",
