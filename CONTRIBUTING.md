@@ -36,7 +36,7 @@ Feature requests are welcome! Please [open an issue](https://github.com/10up/ote
 ### Prerequisites
 
 - WordPress 6.0+
-- PHP 8.0+
+- PHP 8.2+
 - Composer
 - OpenTelemetry PHP extension (optional but recommended)
 - A running OTLP collector (SigNoz, Jaeger, etc.)
@@ -77,7 +77,7 @@ Feature requests are welcome! Please [open an issue](https://github.com/10up/ote
 ## Coding Standards
 
 - Follow [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/)
-- Use PHP 8.0+ features where appropriate
+- Use PHP 8.2+ features where appropriate
 - Add PHPDoc blocks for all classes and methods
 - Keep functions focused and single-purpose
 - Use meaningful variable and function names

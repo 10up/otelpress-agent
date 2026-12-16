@@ -23,7 +23,7 @@ It provides automatic instrumentation of WordPress requests, database queries, h
 ## Requirements
 
 - **WordPress:** 6.0 or higher
-- **PHP:** 8.0 or higher
+- **PHP:** 8.2 or higher
 - **PHP Extensions:**
   - `opentelemetry` PHP extension (optional but recommended for low-level instrumentation)
 - **Composer:** For installing dependencies
@@ -274,7 +274,7 @@ OtelPress Agent is designed for production use with minimal overhead:
 
 1. **Verify installation**: `php -m | grep opentelemetry`
 2. **Check php.ini**: Ensure `extension=opentelemetry.so` is present
-3. **Restart PHP**: `sudo systemctl restart php8.0-fpm` (adjust version as needed)
+3. **Restart PHP**: `sudo systemctl restart php8.2-fpm` (adjust version as needed)
 4. **Check module path**: `php -i | grep extension_dir`
 
 ### Slow performance
