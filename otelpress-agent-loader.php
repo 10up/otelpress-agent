@@ -33,7 +33,7 @@ if ( file_exists( $plugin_file ) ) {
 	// Show admin notice if plugin not found.
 	add_action(
 		'admin_notices',
-		function() use ( $plugin_file ) {
+		function () use ( $plugin_file ) {
 			?>
 			<div class="notice notice-error">
 				<p>

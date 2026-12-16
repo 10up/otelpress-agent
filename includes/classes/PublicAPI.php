@@ -36,7 +36,7 @@ class PublicAPI {
 	/**
 	 * Initialize the API.
 	 *
-	 * @param SpanManager          $span_manager Span manager instance.
+	 * @param SpanManager         $span_manager Span manager instance.
 	 * @param LoggingService|null $logging_service Logging service instance.
 	 * @return void
 	 */

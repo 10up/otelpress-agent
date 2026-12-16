@@ -31,7 +31,7 @@ class ContentContextService {
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config       Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -87,7 +87,7 @@ class ContentContextService {
 			return array();
 		}
 
-		$prefix = $this->get_prefix();
+		$prefix     = $this->get_prefix();
 		$attributes = array();
 
 		// Single post context
@@ -143,7 +143,7 @@ class ContentContextService {
 		// Custom taxonomy context
 		if ( is_tax() ) {
 			if ( is_object( $wp_query->tax_query ) && ! empty( $wp_query->tax_query->queried_terms ) ) {
-				$tax = key( $wp_query->tax_query->queried_terms );
+				$tax   = key( $wp_query->tax_query->queried_terms );
 				$terms = $wp_query->tax_query->queried_terms[ $tax ]['terms'];
 
 				$attributes[ $prefix . 'wp.taxonomy.name' ] = $tax;

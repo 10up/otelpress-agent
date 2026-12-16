@@ -380,11 +380,11 @@ class TestSuite {
 		global $wpdb;
 
 		// Read configured threshold and calculate delay that exceeds it.
-		$threshold_ms = $this->config->get( 'slow_query_threshold', 200 );
+		$threshold_ms  = $this->config->get( 'slow_query_threshold', 200 );
 		$delay_seconds = ( $threshold_ms * 1.5 ) / 1000;
 
 		echo '<h4>Slow Database Query Test</h4>';
-		echo sprintf(
+		printf(
 			'<p>Executing a slow database query (SLEEP %.3f seconds, threshold: %dms)...</p>',
 			$delay_seconds,
 			$threshold_ms
@@ -397,9 +397,9 @@ class TestSuite {
 		echo '<p style="color: #28a745;">✓ Query completed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
-		echo sprintf( '• Child span for database query (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
-		echo sprintf( '• Query text: SELECT SLEEP(%.3f)<br>', $delay_seconds );
-		echo sprintf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
+		printf( '• Child span for database query (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+		printf( '• Query text: SELECT SLEEP(%.3f)<br>', $delay_seconds );
+		printf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
 		echo '• Span name should indicate it\'s a database operation';
 		echo '</div>';
 	}
@@ -420,12 +420,12 @@ class TestSuite {
 		}
 
 		// Read configured threshold and calculate delay that exceeds it.
-		$threshold_ms = $this->config->get( 'slow_hook_threshold', 100 );
+		$threshold_ms       = $this->config->get( 'slow_hook_threshold', 100 );
 		$delay_microseconds = ( $threshold_ms * 1.5 ) * 1000;
-		$delay_seconds = $delay_microseconds / 1000000;
+		$delay_seconds      = $delay_microseconds / 1000000;
 
 		echo '<h4>Slow Hook Execution Test</h4>';
-		echo sprintf(
+		printf(
 			'<p>Executing a slow WordPress hook (%.3f seconds, threshold: %dms)...</p>',
 			$delay_seconds,
 			$threshold_ms
@@ -434,7 +434,7 @@ class TestSuite {
 		// Add a slow hook callback.
 		add_action(
 			'opa_test_slow_hook',
-			function() use ( $delay_microseconds ) {
+			function () use ( $delay_microseconds ) {
 				usleep( $delay_microseconds );
 			}
 		);
@@ -446,9 +446,9 @@ class TestSuite {
 		echo '<p style="color: #28a745;">✓ Hook executed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
-		echo sprintf( '• Child span for hook execution (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+		printf( '• Child span for hook execution (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
 		echo '• Hook name: opa_test_slow_hook<br>';
-		echo sprintf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
+		printf( '• Duration: ~%.3f seconds<br>', $delay_seconds );
 		echo '• Callback information if available';
 		echo '</div>';
 	}
@@ -469,18 +469,18 @@ class TestSuite {
 		}
 
 		// Read configured threshold and calculate delay that exceeds it.
-		$threshold_ms = $this->config->get( 'slow_http_threshold', 1000 );
+		$threshold_ms  = $this->config->get( 'slow_http_threshold', 1000 );
 		$delay_seconds = (int) ceil( ( $threshold_ms * 1.5 ) / 1000 );
 
 		echo '<h4>Slow External Request Test</h4>';
-		echo sprintf(
+		printf(
 			'<p>Making a slow external HTTP request (%d seconds, threshold: %dms)...</p>',
 			$delay_seconds,
 			$threshold_ms
 		);
 
 		// Use httpbin.org delay endpoint to simulate slow request.
-		$url = sprintf( 'https://httpbin.org/delay/%d', $delay_seconds );
+		$url     = sprintf( 'https://httpbin.org/delay/%d', $delay_seconds );
 		$timeout = max( 10, $delay_seconds + 5 );
 
 		$start    = microtime( true );
@@ -493,9 +493,9 @@ class TestSuite {
 			echo '<p style="color: #28a745;">✓ Request completed in ' . number_format( $duration, 3 ) . ' seconds</p>';
 			echo '<div class="opa-test-output">';
 			echo '<strong>What to look for:</strong><br>';
-			echo sprintf( '• Child span for HTTP request (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
-			echo sprintf( '• URL: %s<br>', esc_html( $url ) );
-			echo sprintf( '• Duration: ~%d seconds<br>', $delay_seconds );
+			printf( '• Child span for HTTP request (threshold: %dms = %.3fs)<br>', $threshold_ms, $threshold_ms / 1000 );
+			printf( '• URL: %s<br>', esc_html( $url ) );
+			printf( '• Duration: ~%d seconds<br>', $delay_seconds );
 			echo '• HTTP status code: 200';
 			echo '</div>';
 		}
@@ -557,7 +557,7 @@ class TestSuite {
 		}
 
 		// Read configured threshold for database query.
-		$query_threshold_ms = $this->config->get( 'slow_query_threshold', 200 );
+		$query_threshold_ms  = $this->config->get( 'slow_query_threshold', 200 );
 		$query_delay_seconds = ( $query_threshold_ms * 1.5 ) / 1000;
 
 		echo '<h4>Comprehensive Instrumentation Test</h4>';
@@ -583,11 +583,11 @@ class TestSuite {
 
 		// 3. Serialization Operations.
 		echo '<h5>3. Serialization Operations</h5>';
-		$large_array = array_fill( 0, 10000, 'test data' );
-		$serialized  = serialize( $large_array );
+		$large_array  = array_fill( 0, 10000, 'test data' );
+		$serialized   = serialize( $large_array );
 		$unserialized = unserialize( $serialized );
-		$json        = json_encode( $large_array );
-		$decoded     = json_decode( $json );
+		$json         = json_encode( $large_array );
+		$decoded      = json_decode( $json );
 		echo '<p style="color: #28a745;">✓ Serialization operations completed</p>';
 
 		// 4. Database Operations.
@@ -607,7 +607,7 @@ class TestSuite {
 		echo '<div class="opa-test-output">';
 		echo '<strong>What to look for:</strong><br>';
 		echo '• Child spans for slow operations only (based on thresholds)<br>';
-		echo sprintf( '• Database query span (~%.3fs > %dms threshold)<br>', $query_delay_seconds, $query_threshold_ms );
+		printf( '• Database query span (~%.3fs > %dms threshold)<br>', $query_delay_seconds, $query_threshold_ms );
 		echo '• File I/O, serialization spans only if they exceed thresholds<br>';
 		echo '• Clean transaction name and timing';
 		echo '</div>';

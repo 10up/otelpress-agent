@@ -74,8 +74,8 @@ class Configurator {
 	 * @return string JSON-encoded configuration.
 	 */
 	private function get_default_debug_configuration() {
-		$features = $this->config->get_features();
-		$features['template_tracking'] = true;
+		$features                       = $this->config->get_features();
+		$features['template_tracking']  = true;
 		$features['capture_backtraces'] = true;
 
 		$config = array(
@@ -257,10 +257,10 @@ class Configurator {
 			delete_transient( 'opa_updated_debug_cookie_' . get_current_user_id() );
 		}
 
-		$js = "
+		$js = '
 			jQuery(document).ready(function($) {
 				// Update debug cookie if configuration was saved while debug mode is active.
-				" . ( $updated_cookie ? "
+				' . ( $updated_cookie ? "
 				(function() {
 					// Check if we've already reloaded to prevent infinite loop
 					var hasReloaded = sessionStorage.getItem('opa_cookie_updated');
@@ -648,42 +648,42 @@ class Configurator {
 		// Core settings.
 		if ( isset( $config['core'] ) && is_array( $config['core'] ) ) {
 			if ( ! empty( $config['core']['service_name'] ) && 'wordpress-site' !== $config['core']['service_name'] ) {
-				$lines[] = "define( 'WP_OTEL_SERVICE_NAME', '" . addslashes( $config['core']['service_name'] ) . "' );";
+				$lines[]    = "define( 'WP_OTEL_SERVICE_NAME', '" . addslashes( $config['core']['service_name'] ) . "' );";
 				$has_config = true;
 			}
 			if ( ! empty( $config['core']['endpoint'] ) && 'http://localhost:4318' !== $config['core']['endpoint'] ) {
-				$lines[] = "define( 'WP_OTEL_ENDPOINT', '" . addslashes( $config['core']['endpoint'] ) . "' );";
+				$lines[]    = "define( 'WP_OTEL_ENDPOINT', '" . addslashes( $config['core']['endpoint'] ) . "' );";
 				$has_config = true;
 			}
 			if ( ! empty( $config['core']['environment'] ) ) {
-				$lines[] = "define( 'WP_OTEL_ENVIRONMENT', '" . addslashes( $config['core']['environment'] ) . "' );";
+				$lines[]    = "define( 'WP_OTEL_ENVIRONMENT', '" . addslashes( $config['core']['environment'] ) . "' );";
 				$has_config = true;
 			}
 			if ( ! empty( $config['core']['attribute_prefix'] ) && 'opa.' !== $config['core']['attribute_prefix'] ) {
-				$lines[] = "define( 'WP_OTEL_ATTRIBUTE_PREFIX', '" . addslashes( $config['core']['attribute_prefix'] ) . "' );";
+				$lines[]    = "define( 'WP_OTEL_ATTRIBUTE_PREFIX', '" . addslashes( $config['core']['attribute_prefix'] ) . "' );";
 				$has_config = true;
 			}
 		}
 
 		// Features - only include if different from default.
 		$feature_defaults = array(
-			'transaction_naming'          => true,
-			'error_tracking'              => true,
-			'hook_tracing'                => true,
-			'cron_tracking'               => true,
-			'low_level_instrumentation'   => true,
-			'obfuscate_queries'           => true,
-			'propagate_trace_context'     => true,
-			'template_tracking'           => false,
-			'content_context'             => false,
-			'user_context'                => false,
-			'log_export'                  => false,
-			'capture_backtraces'          => false,
-			'detailed_stats'              => false,
-			'expose_trace_context_js'     => false,
-			'track_username'              => false,
-			'track_post_title'            => false,
-			'track_author_name'           => false,
+			'transaction_naming'        => true,
+			'error_tracking'            => true,
+			'hook_tracing'              => true,
+			'cron_tracking'             => true,
+			'low_level_instrumentation' => true,
+			'obfuscate_queries'         => true,
+			'propagate_trace_context'   => true,
+			'template_tracking'         => false,
+			'content_context'           => false,
+			'user_context'              => false,
+			'log_export'                => false,
+			'capture_backtraces'        => false,
+			'detailed_stats'            => false,
+			'expose_trace_context_js'   => false,
+			'track_username'            => false,
+			'track_post_title'          => false,
+			'track_author_name'         => false,
 		);
 
 		if ( isset( $config['features'] ) && is_array( $config['features'] ) ) {
@@ -692,10 +692,10 @@ class Configurator {
 				$default = isset( $feature_defaults[ $key ] ) ? $feature_defaults[ $key ] : false;
 				if ( (bool) $value !== $default ) {
 					if ( ! $added_features ) {
-						$lines[] = '';
-						$lines[] = '// Feature Flags';
+						$lines[]        = '';
+						$lines[]        = '// Feature Flags';
 						$added_features = true;
-						$has_config = true;
+						$has_config     = true;
 					}
 					$constant_name = 'WP_OTEL_ENABLE_' . strtoupper( $key );
 					if ( in_array( $key, array( 'track_username', 'track_post_title', 'track_author_name' ), true ) ) {
@@ -710,14 +710,14 @@ class Configurator {
 
 		// Thresholds - only include if different from default.
 		$threshold_defaults = array(
-			'slow_query_threshold'        => 200,
-			'slow_io_threshold'           => 100,
-			'slow_http_threshold'         => 1000,
-			'slow_dir_threshold'          => 200,
+			'slow_query_threshold'         => 200,
+			'slow_io_threshold'            => 100,
+			'slow_http_threshold'          => 1000,
+			'slow_dir_threshold'           => 200,
 			'slow_serialization_threshold' => 200,
-			'slow_exec_threshold'         => 500,
-			'slow_hook_threshold'         => 100,
-			'slow_cron_threshold'         => 1000,
+			'slow_exec_threshold'          => 500,
+			'slow_hook_threshold'          => 100,
+			'slow_cron_threshold'          => 1000,
 		);
 
 		if ( isset( $config['thresholds'] ) && is_array( $config['thresholds'] ) ) {
@@ -726,13 +726,13 @@ class Configurator {
 				$default = isset( $threshold_defaults[ $key ] ) ? $threshold_defaults[ $key ] : 0.0;
 				if ( abs( (float) $value - $default ) > 0.001 ) {
 					if ( ! $added_thresholds ) {
-						$lines[] = '';
-						$lines[] = '// Performance Thresholds (milliseconds)';
+						$lines[]          = '';
+						$lines[]          = '// Performance Thresholds (milliseconds)';
 						$added_thresholds = true;
-						$has_config = true;
+						$has_config       = true;
 					}
 					$constant_name = 'WP_OTEL_' . strtoupper( $key );
-					$lines[] = "define( '" . $constant_name . "', " . (float) $value . ' );';
+					$lines[]       = "define( '" . $constant_name . "', " . (float) $value . ' );';
 				}
 			}
 		}
@@ -742,19 +742,19 @@ class Configurator {
 			$added_hooks = false;
 			if ( isset( $config['hooks']['trace_all_slow_hooks'] ) && false === $config['hooks']['trace_all_slow_hooks'] ) {
 				if ( ! $added_hooks ) {
-					$lines[] = '';
-					$lines[] = '// Hook Tracing';
+					$lines[]     = '';
+					$lines[]     = '// Hook Tracing';
 					$added_hooks = true;
-					$has_config = true;
+					$has_config  = true;
 				}
 				$lines[] = "define( 'WP_OTEL_TRACE_ALL_SLOW_HOOKS', false );";
 			}
 			if ( isset( $config['hooks']['max_hook_spans'] ) && 20 !== (int) $config['hooks']['max_hook_spans'] ) {
 				if ( ! $added_hooks ) {
-					$lines[] = '';
-					$lines[] = '// Hook Tracing';
+					$lines[]     = '';
+					$lines[]     = '// Hook Tracing';
 					$added_hooks = true;
-					$has_config = true;
+					$has_config  = true;
 				}
 				$lines[] = "define( 'WP_OTEL_MAX_HOOK_SPANS', " . (int) $config['hooks']['max_hook_spans'] . ' );';
 			}
@@ -765,8 +765,8 @@ class Configurator {
 			$added_cron = false;
 			if ( isset( $config['cron']['max_cron_spans'] ) && 50 !== (int) $config['cron']['max_cron_spans'] ) {
 				if ( ! $added_cron ) {
-					$lines[] = '';
-					$lines[] = '// Cron Tracking';
+					$lines[]    = '';
+					$lines[]    = '// Cron Tracking';
 					$added_cron = true;
 					$has_config = true;
 				}
@@ -788,7 +788,7 @@ class Configurator {
 
 		// Generate dynamic path to bootstrap.php based on actual installation location.
 		$bootstrap_path = $this->get_bootstrap_relative_path();
-		$lines[] = "require_once __DIR__ . '" . $bootstrap_path . "';";
+		$lines[]        = "require_once __DIR__ . '" . $bootstrap_path . "';";
 
 		$lines[] = '';
 		$lines[] = '// ============================================================================';
