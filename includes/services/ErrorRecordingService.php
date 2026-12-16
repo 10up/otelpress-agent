@@ -137,10 +137,9 @@ class ErrorRecordingService {
 			E_USER_DEPRECATED   => 'E_USER_DEPRECATED',
 		);
 
-		// E_STRICT was deprecated in PHP 8.4 - only add if defined.
-		if ( defined( 'E_STRICT' ) ) {
-			$error_names[ E_STRICT ] = 'E_STRICT';
-		}
+		// The E_STRICT constant is deprecated since PHP 8.4 and referencing it emits a
+		// deprecation notice, so its value (2048) is used instead.
+		$error_names[2048] = 'E_STRICT';
 
 		$error_type = $error_names[ $errno ] ?? 'UNKNOWN';
 
