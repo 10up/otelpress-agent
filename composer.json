@@ -52,7 +52,8 @@
     "lint:fix": "phpcbf",
     "test": "phpunit",
     "test:dependencies": "@php tests/dependency-security.php",
-    "maybe-download-strauss": "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.26.1/strauss.phar'",
+    "test:smoke": "@php tests/smoke/run.php",
+    "maybe-download-strauss": "sh -c 'test -f ./bin/strauss.phar || curl -o bin/strauss.phar -L -C - https://github.com/BrianHenryIE/strauss/releases/download/0.32.0/strauss.phar'",
     "prefix-namespaces": [
       "@maybe-download-strauss",
       "@php bin/strauss.phar",

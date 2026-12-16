@@ -8,9 +8,10 @@
  * @package OPA
  */
 
-// Exit if accessed directly.
+// Do nothing outside WordPress. This file is also loaded by the Composer autoloader,
+// so `return` is used instead of `exit` to keep command-line tools (PHPCS, PHPUnit) working.
 if ( ! defined( 'ABSPATH' ) ) {
-	exit;
+	return;
 }
 
 if ( ! function_exists( 'wp_otel_add_span_attribute' ) ) {
