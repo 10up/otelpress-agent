@@ -1,0 +1,55 @@
+name: Build and Tag
+
+permissions:
+  contents: write
+
+on:
+  push:
+    branches:
+      - 'trunk'
+
+jobs:
+  wordpress:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+      with:
+        fetch-depth: 0
+
+    - name: Set PHP version
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+        coverage: none
+
+    - name: Setup
+      run: echo "VERSION=$(php tests/check-versions.php)" >> $GITHUB_ENV
+
+    - name: Check that the version was not released yet
+      run: |
+        if [ -z "$VERSION" ]; then
+          echo "::error::Could not determine the plugin version."
+          exit 1
+        fi
+        if git rev-parse -q --verify "refs/tags/$VERSION" > /dev/null; then
+          echo "::error::Tag $VERSION already exists. Bump the plugin version before merging into trunk."
+          exit 1
+        fi
+
+    - name: Build
+      run: composer install --no-dev
+
+    - name: Tag
+      run: |
+        echo "Releasing version $VERSION ..."
+        git config user.name github-actions
+        git config user.email github-actions@github.com
+        git checkout -b "release-$VERSION"
+        git add -f vendor-prefixed/*
+        git commit --no-verify -m "Release $VERSION"
+        git tag "$VERSION"
+        git push --tags
+      env:
+        TOKEN: ${{ secrets.GITHUB_TOKEN }}

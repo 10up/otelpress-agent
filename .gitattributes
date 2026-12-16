@@ -1,0 +1,9 @@
+# Files left out of release archives. Composer files and bin/ stay, so `composer install`
+# still works on a downloaded release.
+/.github export-ignore
+/tests export-ignore
+
+/.editorconfig export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/phpcs.xml.dist export-ignore
