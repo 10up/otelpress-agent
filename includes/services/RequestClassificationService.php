@@ -31,7 +31,7 @@ class RequestClassificationService {
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config       Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -59,7 +59,7 @@ class RequestClassificationService {
 			return;
 		}
 
-		$prefix = $this->get_prefix();
+		$prefix       = $this->get_prefix();
 		$request_type = $this->determine_request_type();
 
 		$attributes = [

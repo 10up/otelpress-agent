@@ -89,7 +89,7 @@ Feature requests are welcome! Please [open an issue](https://github.com/10up/ote
 composer run lint
 
 # Auto-fix issues
-composer run lint:fix
+composer run lint-fix
 ```
 
 ## Testing

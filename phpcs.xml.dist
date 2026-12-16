@@ -1,31 +1,14 @@
 <?xml version="1.0"?>
-<ruleset name="OtelPress Agent">
-	<description>PHP_CodeSniffer ruleset for OtelPress Agent plugin</description>
+<ruleset name="10up PHPCS">
+	<description>10up PHPCS extended.</description>
 
-	<!-- Check the plugin directory -->
 	<file>.</file>
 
-	<!-- Exclude vendor and node_modules -->
-	<exclude-pattern>*/vendor/*</exclude-pattern>
 	<exclude-pattern>*/vendor-prefixed/*</exclude-pattern>
-	<exclude-pattern>*/node_modules/*</exclude-pattern>
-	<exclude-pattern>*/tests/*</exclude-pattern>
 
-	<!-- Use WordPress coding standards -->
-	<rule ref="WordPress-Core"/>
-	<rule ref="WordPress-Docs"/>
-	<rule ref="WordPress.WP.I18n"/>
+	<rule ref="10up-Default" />
+	<rule ref="PHPCompatibilityWP" />
 
 	<config name="text_domain" value="otelpress-agent"/>
-
-	<!-- Allow for theme-specific exceptions -->
-	<rule ref="WordPress.Files.FileName">
-		<properties>
-			<property name="strict_class_file_names" value="false"/>
-		</properties>
-	</rule>
-
-	<!-- Minimum supported PHP version -->
-	<config name="minimum_supported_wp_version" value="6.0"/>
 	<config name="testVersion" value="8.2-"/>
 </ruleset>

@@ -39,7 +39,7 @@ if ( file_exists( __DIR__ . '/vendor-prefixed/autoload.php' ) ) {
 	// Show admin notice if composer dependencies are missing.
 	add_action(
 		'admin_notices',
-		function() {
+		function () {
 			?>
 			<div class="notice notice-error">
 				<p>

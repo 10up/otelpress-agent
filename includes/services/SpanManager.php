@@ -60,7 +60,7 @@ class SpanManager {
 	 * Add an attribute to the current span
 	 *
 	 * @param string $key Attribute key
-	 * @param mixed $value Attribute value
+	 * @param mixed  $value Attribute value
 	 * @return bool Success status
 	 */
 	public function add_span_attribute( $key, $value ) {
@@ -103,7 +103,7 @@ class SpanManager {
 	 * Record an exception on the current span
 	 *
 	 * @param \Throwable $exception Exception to record
-	 * @param array $attributes Optional additional attributes
+	 * @param array      $attributes Optional additional attributes
 	 * @return bool Success status
 	 */
 	public function record_exception( \Throwable $exception, array $attributes = array() ) {
@@ -145,7 +145,7 @@ class SpanManager {
 	 * Add an event to the current span
 	 *
 	 * @param string $name Event name
-	 * @param array $attributes Event attributes
+	 * @param array  $attributes Event attributes
 	 * @return bool Success status
 	 */
 	public function add_span_event( $name, array $attributes = array() ) {

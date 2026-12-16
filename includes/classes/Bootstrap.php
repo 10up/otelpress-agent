@@ -173,7 +173,7 @@ class Bootstrap {
 
 			// Register tracer provider globally.
 			Globals::registerInitializer(
-				function( $configurator ) {
+				function ( $configurator ) {
 					return $configurator->withTracerProvider( $this->tracer_provider );
 				}
 			);
@@ -186,7 +186,7 @@ class Bootstrap {
 
 				// Register logger provider globally.
 				Globals::registerInitializer(
-					function( $configurator ) {
+					function ( $configurator ) {
 						return $configurator->withLoggerProvider( $this->logger_provider );
 					}
 				);
@@ -331,7 +331,7 @@ class Bootstrap {
 	/**
 	 * Create tracer provider.
 	 *
-	 * @param ResourceInfo        $resource Resource info.
+	 * @param ResourceInfo       $resource Resource info.
 	 * @param BatchSpanProcessor $processor Span processor.
 	 * @return TracerProvider
 	 */
@@ -387,7 +387,7 @@ class Bootstrap {
 	/**
 	 * Create logger provider.
 	 *
-	 * @param ResourceInfo             $resource Resource info.
+	 * @param ResourceInfo            $resource Resource info.
 	 * @param BatchLogRecordProcessor $processor Log processor.
 	 * @return LoggerProviderInterface
 	 */
@@ -546,7 +546,6 @@ class Bootstrap {
 			if ( $this->logger_provider ) {
 				@$this->logger_provider->shutdown();
 			}
-
 		} catch ( \Exception $e ) {
 			// Silently fail - shutdown errors are not critical.
 		}
@@ -616,7 +615,7 @@ class Bootstrap {
 	 * @param string $version Tracer version.
 	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\TracerInterface|null
 	 */
-	public function get_tracer( $name = 'wordpress', $version = '1.0.0' ) {
+	public function get_tracer( $name = 'WordPress', $version = '1.0.0' ) {
 		if ( ! $this->tracer_provider ) {
 			return null;
 		}
@@ -709,15 +708,15 @@ class Bootstrap {
 	 */
 	private function get_error_type_name( $errno ) {
 		$types = array(
-			E_ERROR           => 'Error',
-			E_WARNING         => 'Warning',
-			E_NOTICE          => 'Notice',
-			E_USER_ERROR      => 'User Error',
-			E_USER_WARNING    => 'User Warning',
-			E_USER_NOTICE     => 'User Notice',
+			E_ERROR             => 'Error',
+			E_WARNING           => 'Warning',
+			E_NOTICE            => 'Notice',
+			E_USER_ERROR        => 'User Error',
+			E_USER_WARNING      => 'User Warning',
+			E_USER_NOTICE       => 'User Notice',
 			E_RECOVERABLE_ERROR => 'Recoverable Error',
-			E_DEPRECATED      => 'Deprecated',
-			E_USER_DEPRECATED => 'User Deprecated',
+			E_DEPRECATED        => 'Deprecated',
+			E_USER_DEPRECATED   => 'User Deprecated',
 		);
 
 		return $types[ $errno ] ?? 'Unknown Error';
@@ -739,7 +738,7 @@ class Bootstrap {
 		}
 
 		// Only inject for same-site requests to avoid leaking trace IDs externally.
-		$site_host = parse_url( home_url(), PHP_URL_HOST );
+		$site_host    = parse_url( home_url(), PHP_URL_HOST );
 		$request_host = parse_url( $url, PHP_URL_HOST );
 
 		if ( $site_host !== $request_host ) {

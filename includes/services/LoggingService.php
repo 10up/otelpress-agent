@@ -44,7 +44,7 @@ class LoggingService {
 	/**
 	 * Constructor.
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -55,7 +55,7 @@ class LoggingService {
 		try {
 			$logger_provider = Globals::loggerProvider();
 			if ( $logger_provider ) {
-				$this->logger = $logger_provider->getLogger( 'wordpress', '1.0.0' );
+				$this->logger = $logger_provider->getLogger( 'WordPress', '1.0.0' );
 			}
 		} catch ( \Exception $e ) {
 		}

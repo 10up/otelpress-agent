@@ -64,8 +64,8 @@ class CronPerformanceService {
 	 * @param Config      $config Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, Config $config ) {
-		$this->span_manager = $span_manager;
-		$this->config       = $config;
+		$this->span_manager   = $span_manager;
+		$this->config         = $config;
 		$this->max_cron_spans = $this->config->get( 'max_cron_spans', 50 );
 
 		// Only initialize if we're in cron context.
@@ -179,9 +179,9 @@ class CronPerformanceService {
 	/**
 	 * Create a wrapped callback that measures cron task execution time.
 	 *
-	 * @param string $hook_name  Cron hook name.
+	 * @param string   $hook_name  Cron hook name.
 	 * @param callable $callback   Original callback.
-	 * @param array  $event_data Event scheduling data.
+	 * @param array    $event_data Event scheduling data.
 	 * @return callable Wrapped callback.
 	 */
 	private function create_wrapped_cron_callback( $hook_name, $callback, $event_data ) {
@@ -266,7 +266,7 @@ class CronPerformanceService {
 			// End span.
 			$span->end();
 
-			$this->cron_span_count++;
+			++$this->cron_span_count;
 
 		} catch ( \Throwable $e ) {
 			// Silently fail to avoid breaking WordPress.
@@ -291,9 +291,9 @@ class CronPerformanceService {
 				if ( ! isset( $hooks[ $hook ] ) ) {
 					foreach ( $events as $event ) {
 						$hooks[ $hook ] = array(
-							'schedule'  => $event['schedule'] ?? false,
-							'interval'  => $event['interval'] ?? null,
-							'next_run'  => $timestamp,
+							'schedule' => $event['schedule'] ?? false,
+							'interval' => $event['interval'] ?? null,
+							'next_run' => $timestamp,
 						);
 						break; // Only need one event's data per hook.
 					}

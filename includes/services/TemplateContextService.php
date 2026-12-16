@@ -38,7 +38,7 @@ class TemplateContextService {
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config       Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -164,11 +164,13 @@ class TemplateContextService {
 				->setSpanKind( SpanKind::KIND_INTERNAL )
 				->startSpan();
 
-			$span->setAttributes( [
-				$prefix . 'code.function' => 'load_template',
-				$prefix . 'wp.template.name' => $template_name,
-				$prefix . 'wp.template.type' => $key,
-			] );
+			$span->setAttributes(
+				[
+					$prefix . 'code.function'    => 'load_template',
+					$prefix . 'wp.template.name' => $template_name,
+					$prefix . 'wp.template.type' => $key,
+				]
+			);
 
 			// Store span and its scope
 			$this->active_spans[ $key ] = [
@@ -192,9 +194,9 @@ class TemplateContextService {
 		}
 
 		try {
-			$prefix = $this->get_prefix();
+			$prefix    = $this->get_prefix();
 			$span_data = $this->active_spans[ $key ];
-			$duration = microtime( true ) - $span_data['start'];
+			$duration  = microtime( true ) - $span_data['start'];
 
 			// Add duration attribute
 			$span_data['span']->setAttribute( $prefix . 'template.duration_ms', round( $duration * 1000, 2 ) );
@@ -284,7 +286,7 @@ class TemplateContextService {
 		$relative_template = $this->get_relative_template_path( $template );
 
 		$attributes = [
-			'http.route'       => $relative_template, // Standard OTel semantic convention - keep unprefixed
+			'http.route'                 => $relative_template, // Standard OTel semantic convention - keep unprefixed
 			$prefix . 'wp.template.file' => $relative_template,
 		];
 
@@ -315,7 +317,7 @@ class TemplateContextService {
 	 */
 	private function get_relative_template_path( $template ) {
 		// Try to make it relative to theme directory
-		$theme_dir = get_template_directory();
+		$theme_dir      = get_template_directory();
 		$stylesheet_dir = get_stylesheet_directory();
 
 		if ( strpos( $template, $stylesheet_dir ) === 0 ) {
