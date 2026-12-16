@@ -26,7 +26,6 @@ It provides automatic instrumentation of WordPress requests, database queries, h
 - **PHP:** 8.2 or higher
 - **PHP Extensions:**
   - `opentelemetry` PHP extension (optional but recommended for low-level instrumentation)
-- **Composer:** For installing dependencies
 - **OpenTelemetry Collector:** Any OTLP-compatible backend
   - [SigNoz](https://signoz.io/)
   - [Jaeger](https://www.jaegertracing.io/)
@@ -36,27 +35,26 @@ It provides automatic instrumentation of WordPress requests, database queries, h
 
 ## Installation
 
+OtelPress Agent must be installed as a must-use plugin (mu-plugin), so it can instrument WordPress before it fully loads.
+
 ### 1. Install as Must-Use Plugin
 
-OtelPress Agent must be installed as a must-use (mu-plugin) to instrument WordPress before it fully loads:
+Every [release](https://github.com/10up/otelpress-agent/releases) has an `otelpress-agent.zip` file attached, with all dependencies included. Run the commands below from the WordPress root directory, replacing `1.0.2` with the latest release:
 
 ```bash
-cd wp-content/mu-plugins
-git clone https://github.com/10up/otelpress-agent.git
-cd otelpress-agent
-composer install
-```
-
-### 2. Create Loader Symlink
-
-WordPress doesn't auto-load subdirectories in mu-plugins, so create a symlink to the loader:
-
-```bash
-cd wp-content/mu-plugins
+pushd wp-content/mu-plugins
+curl -fsSLO https://github.com/10up/otelpress-agent/releases/download/1.0.2/otelpress-agent.zip
+unzip -q otelpress-agent.zip
+rm otelpress-agent.zip
 ln -s otelpress-agent/otelpress-agent-loader.php otelpress-agent-loader.php
+popd
 ```
 
-### 3. Add Bootstrap to wp-config.php
+The last command before `popd` creates a symlink to the plugin's loader file, as WordPress does not load plugins from subdirectories of `mu-plugins`.
+
+To run the plugin from source instead, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### 2. Add Bootstrap to wp-config.php
 
 Add this code to `wp-config.php` **BEFORE** the line `require_once ABSPATH . 'wp-settings.php';`:
 
@@ -67,7 +65,7 @@ if ( file_exists( __DIR__ . '/wp-content/mu-plugins/otelpress-agent/bootstrap.ph
 }
 ```
 
-### 4. Configure Core Settings
+### 3. Configure Core Settings
 
 Add your OpenTelemetry collector endpoint to `wp-config.php`:
 
@@ -82,7 +80,7 @@ define( 'WP_OTEL_SERVICE_NAME', 'my-wordpress-site' );
 define( 'WP_OTEL_ENVIRONMENT', 'production' );
 ```
 
-### 5. Install PHP Extension (Optional but Recommended)
+### 4. Install PHP Extension (Optional but Recommended)
 
 For low-level instrumentation (file I/O, database queries), install the OpenTelemetry PHP extension:
 
