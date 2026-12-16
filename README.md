@@ -164,7 +164,7 @@ Debug mode allows administrators to temporarily override configuration for testi
 
 The debug cookie:
 - Lasts 24 hours
-- Only works with your site's `AUTH_KEY` for security
+- Is signed with your site's `AUTH_KEY` and `AUTH_SALT`, so it only works on the site that issued it
 - Can be quickly toggled on/off via the admin bar
 - Automatically updates when you save new configuration
 
@@ -286,7 +286,7 @@ OtelPress Agent is designed for production use with minimal overhead:
 
 ### Debug mode not working
 
-1. **Check AUTH_KEY**: Ensure `AUTH_KEY` is defined in wp-config.php
+1. **Check AUTH_KEY and AUTH_SALT**: Ensure both are defined in wp-config.php, before the line that loads `bootstrap.php`
 2. **Clear cookies**: Delete `otel_debug_cookie` and try again
 3. **Save configuration first**: Debug mode requires saved configuration in Configurator tab
 4. **Check browser console**: Look for "OtelPress: Debug cookie" messages

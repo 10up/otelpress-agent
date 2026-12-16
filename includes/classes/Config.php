@@ -19,6 +19,21 @@ namespace OPA;
 class Config {
 
 	/**
+	 * Format version of the debug cookie.
+	 *
+	 * @var int
+	 */
+	const DEBUG_COOKIE_VERSION = 2;
+
+	/**
+	 * How long a debug cookie is accepted, in seconds.
+	 *
+	 * @var int
+	 */
+	const DEBUG_COOKIE_LIFETIME = 86400;
+
+
+	/**
 	 * Feature flags cache.
 	 *
 	 * @var array
@@ -479,69 +494,116 @@ class Config {
 	}
 
 	/**
-	 * Get debug cookie app key for validation.
+	 * Get the key used to sign debug cookies.
 	 *
-	 * Uses AUTH_KEY constant or fallback to prevent cookie abuse.
+	 * Derived from the site's authentication key and salt, which wp-config.php defines
+	 * before the agent is loaded.
 	 *
-	 * @return string App key for cookie validation.
+	 * @return string Signing key, or an empty string when the site has no key and salt.
 	 */
-	public function get_debug_app_key() {
-		if ( defined( 'AUTH_KEY' ) && ! empty( AUTH_KEY ) ) {
-			return md5( substr( AUTH_KEY, 1, 16 ) );
+	private function get_debug_cookie_signing_key() {
+		if ( ! defined( 'AUTH_KEY' ) || ! defined( 'AUTH_SALT' ) ) {
+			return '';
 		}
 
-		// Fallback if AUTH_KEY not defined (should never happen in production).
-		return md5( 'otelpress-debug-fallback-key' );
+		$auth_key  = (string) constant( 'AUTH_KEY' );
+		$auth_salt = (string) constant( 'AUTH_SALT' );
+
+		if ( '' === $auth_key || '' === $auth_salt ) {
+			return '';
+		}
+
+		return hash_hmac( 'sha256', 'otelpress-agent-debug-cookie', $auth_key . $auth_salt );
+	}
+
+	/**
+	 * Create the value of a debug cookie for a configuration.
+	 *
+	 * The value is the encoded payload (configuration and creation time) followed by a
+	 * signature, separated by a dot.
+	 *
+	 * @param array $config Configuration overrides to store in the cookie.
+	 * @return string Cookie value, or an empty string when debug cookies are not available.
+	 */
+	public function create_debug_cookie_value( array $config ) {
+		$key = $this->get_debug_cookie_signing_key();
+
+		if ( '' === $key ) {
+			return '';
+		}
+
+		$json = json_encode( // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- This class is also loaded before WordPress.
+			array(
+				'version'   => self::DEBUG_COOKIE_VERSION,
+				'timestamp' => time(),
+				'config'    => $config,
+			)
+		);
+
+		if ( false === $json ) {
+			return '';
+		}
+
+		// URL-safe base64, so the value survives being stored in and read back from a cookie.
+		$payload = rtrim( strtr( base64_encode( $json ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding for transport.
+
+		return $payload . '.' . hash_hmac( 'sha256', $payload, $key );
 	}
 
 	/**
 	 * Get debug cookie configuration if valid.
 	 *
-	 * Validates cookie structure, app_key, and timestamp.
+	 * Validates the cookie signature, structure, and age.
 	 * NO capability check - cookie works for any user once set by admin.
 	 *
 	 * @return array|null Configuration array or null if invalid/not present.
 	 */
 	public function get_debug_cookie_config() {
-		if ( empty( $_COOKIE['otel_debug_cookie'] ) ) {
+		if ( empty( $_COOKIE['otel_debug_cookie'] ) || ! is_string( $_COOKIE['otel_debug_cookie'] ) ) {
 			return null;
 		}
 
-		try {
-			// Decode base64 JSON.
-			// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Decoded and validated below; this runs before WordPress loads.
-			$decoded = base64_decode( $_COOKIE['otel_debug_cookie'], true );
-			if ( false === $decoded ) {
-				return null;
-			}
+		$key = $this->get_debug_cookie_signing_key();
 
-			$data = json_decode( $decoded, true );
-			if ( json_last_error() !== JSON_ERROR_NONE || ! is_array( $data ) ) {
-				return null;
-			}
-
-			// Validate structure.
-			if ( empty( $data['version'] ) || empty( $data['app_key'] ) || empty( $data['timestamp'] ) || empty( $data['config'] ) ) {
-				return null;
-			}
-
-			// Validate app key.
-			if ( $data['app_key'] !== $this->get_debug_app_key() ) {
-				return null;
-			}
-
-			// Validate timestamp (24 hour expiry).
-			$age = time() - $data['timestamp'];
-			if ( $age < 0 || $age > 86400 ) {
-				return null;
-			}
-
-			// Return config data.
-			return $data['config'];
-
-		} catch ( \Exception $e ) {
+		if ( '' === $key ) {
 			return null;
 		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Verified against its signature below; this runs before WordPress loads.
+		$parts = explode( '.', $_COOKIE['otel_debug_cookie'] );
+
+		if ( 2 !== count( $parts ) ) {
+			return null;
+		}
+
+		list( $payload, $signature ) = $parts;
+
+		if ( ! hash_equals( hash_hmac( 'sha256', $payload, $key ), $signature ) ) {
+			return null;
+		}
+
+		$decoded = base64_decode( strtr( $payload, '-_', '+/' ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding the signed payload.
+		if ( false === $decoded ) {
+			return null;
+		}
+
+		$data = json_decode( $decoded, true );
+		if ( ! is_array( $data ) ) {
+			return null;
+		}
+
+		// Validate structure.
+		if ( ! isset( $data['version'], $data['timestamp'], $data['config'] ) || self::DEBUG_COOKIE_VERSION !== $data['version'] || ! is_int( $data['timestamp'] ) || ! is_array( $data['config'] ) || empty( $data['config'] ) ) {
+			return null;
+		}
+
+		// Validate age.
+		$age = time() - $data['timestamp'];
+		if ( $age < 0 || $age > self::DEBUG_COOKIE_LIFETIME ) {
+			return null;
+		}
+
+		return $data['config'];
 	}
 
 	/**
