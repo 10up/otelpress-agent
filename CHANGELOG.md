@@ -32,6 +32,7 @@ All notable changes to this project will be documented in this file, per [the Ke
 * A slow callback that was the only one on its hook was reported twice. Props [@felipeelia](https://github.com/felipeelia) via [#19](https://github.com/10up/otelpress-agent/pull/19).
 * The built-in "Slow Hook Execution" test did not produce a hook span. Props [@felipeelia](https://github.com/felipeelia) via [#20](https://github.com/10up/otelpress-agent/pull/20).
 * The instrumentation scope version of exported spans and logs was always `1.0.0`, instead of the plugin version. Props [@felipeelia](https://github.com/felipeelia) via [#23](https://github.com/10up/otelpress-agent/pull/23).
+* Deprecation notices and an empty statement in the span of slow queries that have a long quoted value. Props [@felipeelia](https://github.com/felipeelia) via [#25](https://github.com/10up/otelpress-agent/pull/25).
 
 ### Security
 * Updated the bundled telemetry dependencies that had security advisories. Props [@rickalee](https://github.com/rickalee) via [#4](https://github.com/10up/otelpress-agent/pull/4).
