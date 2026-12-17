@@ -91,6 +91,26 @@ test.describe('Settings screen', () => {
 	});
 });
 
+test.describe('Configurator', () => {
+	test('The wp-config.php snippet only includes hook tracing when it is turned on', async ({ page }) => {
+		await page.goto(`${SETTINGS_URL}&tab=configurator`);
+
+		const hookTracing = page.locator('input[name="opa_feature_hook_tracing"]');
+		const snippet = page.locator('#opa-snippet-code');
+
+		// Hook tracing is off by default, so turning it on has to be part of the snippet.
+		await hookTracing.check();
+		await page.locator('.opa-generate-snippet').first().click();
+		await expect(snippet).toContainText("define( 'WP_OTEL_ENABLE_HOOK_TRACING', true );");
+		await page.locator('.opa-snippet-modal-close').click();
+
+		await hookTracing.uncheck();
+		await page.locator('.opa-generate-snippet').first().click();
+		await expect(snippet).toBeVisible();
+		await expect(snippet).not.toContainText('WP_OTEL_ENABLE_HOOK_TRACING');
+	});
+});
+
 test.describe('Admin bar', () => {
 	test('The indicator shows the trace of the page, and that trace reaches the collector', async ({
 		page,
@@ -135,15 +155,13 @@ test.describe('Built-in test suite', () => {
 		expect(events.length).toBeGreaterThanOrEqual(2);
 	});
 
-	// Known issue (#15): the built-in test fires its own `opa_test_slow_hook` action, which is not among
-	// the hooks the agent times, and adds the callback after the agent has wrapped the existing
-	// ones. The screen promises a child span that is never created.
-	test.fixme('The slow hook test sends a hook span', async ({ page }) => {
+	test('The slow hook test sends a hook span', async ({ page }) => {
 		const traceId = await runBuiltInTest(page, 'slow_hook');
 
 		const hookSpan = await waitFor(`a hook span in trace ${traceId}`, () =>
-			spansOfTrace(traceId).find((span) => span.name.startsWith('hook.')),
+			spansOfTrace(traceId).find((span) => span.name === 'hook.opa_test_slow_hook'),
 		);
+		expect(spansOfTrace(traceId).filter((span) => span.name === 'hook.opa_test_slow_hook')).toHaveLength(1);
 		expect(Number(hookSpan.attributes['opa.hook.duration_ms'])).toBeGreaterThanOrEqual(100);
 	});
 

@@ -106,10 +106,10 @@ Control which features are active:
 // Core features (enabled by default)
 define( 'WP_OTEL_ENABLE_TRANSACTION_NAMING', true );     // Rich transaction names
 define( 'WP_OTEL_ENABLE_ERROR_TRACKING', true );         // PHP errors and exceptions
-define( 'WP_OTEL_ENABLE_HOOK_TRACING', true );          // WordPress hooks
 define( 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION', true ); // File I/O, DB, HTTP
 
 // Optional features (disabled by default)
+define( 'WP_OTEL_ENABLE_HOOK_TRACING', false );         // Spans for slow WordPress hooks
 define( 'WP_OTEL_ENABLE_TEMPLATE_TRACKING', false );    // Theme template loading
 define( 'WP_OTEL_ENABLE_CONTENT_CONTEXT', false );      // Post types, taxonomies
 define( 'WP_OTEL_ENABLE_USER_CONTEXT', false );         // User roles (may contain PII)
@@ -133,7 +133,12 @@ define( 'WP_OTEL_SLOW_HOOK_THRESHOLD', 100 );          // WordPress hooks
 
 ### Hook Tracing Configuration
 
+Hook tracing is disabled by default, because it times every callback of the hooks it watches on each request. Enable it with `WP_OTEL_ENABLE_HOOK_TRACING`; the settings below only apply when it is on.
+
 ```php
+// Create spans for slow WordPress hooks
+define( 'WP_OTEL_ENABLE_HOOK_TRACING', true );
+
 // Automatically trace ANY hook exceeding threshold (suppresses deprecation warnings)
 define( 'WP_OTEL_TRACE_ALL_SLOW_HOOKS', true );
 

@@ -665,7 +665,7 @@ class Configurator {
 		$feature_defaults = array(
 			'transaction_naming'        => true,
 			'error_tracking'            => true,
-			'hook_tracing'              => true,
+			'hook_tracing'              => false,
 			'cron_tracking'             => true,
 			'low_level_instrumentation' => true,
 			'obfuscate_queries'         => true,

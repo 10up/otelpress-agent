@@ -87,12 +87,12 @@ class Config {
 		// Enabled by default - essential for performance observability.
 		'transaction_naming'        => true,
 		'error_tracking'            => true,
-		'hook_tracing'              => false,
 		'cron_tracking'             => true,
 		'low_level_instrumentation' => true,
 		'obfuscate_queries'         => true,
 		'propagate_trace_context'   => true,
 		// Disabled by default - not critical for performance tracking.
+		'hook_tracing'              => false,
 		'template_tracking'         => false,
 		'content_context'           => false,
 		'user_context'              => false,
@@ -135,13 +135,13 @@ class Config {
 		// Essential features for identifying slow pages/queries/functions.
 		$this->features['transaction_naming']        = $this->get_constant( 'WP_OTEL_ENABLE_TRANSACTION_NAMING', self::$feature_defaults['transaction_naming'] );
 		$this->features['error_tracking']            = $this->get_constant( 'WP_OTEL_ENABLE_ERROR_TRACKING', self::$feature_defaults['error_tracking'] );
-		$this->features['hook_tracing']              = $this->get_constant( 'WP_OTEL_ENABLE_HOOK_TRACING', self::$feature_defaults['hook_tracing'] );
 		$this->features['cron_tracking']             = $this->get_constant( 'WP_OTEL_ENABLE_CRON_TRACKING', self::$feature_defaults['cron_tracking'] );
 		$this->features['low_level_instrumentation'] = $this->get_constant( 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION', self::$feature_defaults['low_level_instrumentation'] );
 		$this->features['obfuscate_queries']         = $this->get_constant( 'WP_OTEL_OBFUSCATE_QUERIES', self::$feature_defaults['obfuscate_queries'] );
 		$this->features['propagate_trace_context']   = $this->get_constant( 'WP_OTEL_PROPAGATE_TRACE_CONTEXT', self::$feature_defaults['propagate_trace_context'] );
 
 		// Disabled by default - not critical for performance tracking.
+		$this->features['hook_tracing']             = $this->get_constant( 'WP_OTEL_ENABLE_HOOK_TRACING', self::$feature_defaults['hook_tracing'] );
 		$this->features['template_tracking']        = $this->get_constant( 'WP_OTEL_ENABLE_TEMPLATE_TRACKING', self::$feature_defaults['template_tracking'] );
 		$this->features['content_context']          = $this->get_constant( 'WP_OTEL_ENABLE_CONTENT_CONTEXT', self::$feature_defaults['content_context'] );
 		$this->features['user_context']             = $this->get_constant( 'WP_OTEL_ENABLE_USER_CONTEXT', self::$feature_defaults['user_context'] );

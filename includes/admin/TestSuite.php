@@ -13,6 +13,7 @@ namespace OPA\Admin;
 
 use OPA\Bootstrap;
 use OPA\Config;
+use OPA\Services\HookPerformanceService;
 
 /**
  * TestSuite Class
@@ -45,6 +46,28 @@ class TestSuite {
 	public function init() {
 		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_scripts' ] );
 		add_action( 'wp_ajax_opa_run_test', [ $this, 'ajax_run_test' ] );
+
+		// Callback of the slow hook test. Hook callbacks are wrapped for timing once plugins have
+		// loaded, so it has to be registered here, not when the test runs.
+		add_action( HookPerformanceService::TEST_HOOK, [ $this, 'run_slow_hook_callback' ] );
+	}
+
+	/**
+	 * Callback of the slow hook test: waits for longer than the slow hook threshold.
+	 *
+	 * @return void
+	 */
+	public function run_slow_hook_callback() {
+		usleep( (int) ( $this->get_slow_hook_delay_ms() * 1000 ) );
+	}
+
+	/**
+	 * How long the slow hook test waits, in milliseconds: one and a half times the threshold.
+	 *
+	 * @return float
+	 */
+	private function get_slow_hook_delay_ms() {
+		return $this->config->get( 'slow_hook_threshold', 100 ) * 1.5;
 	}
 
 	/**
@@ -419,10 +442,9 @@ class TestSuite {
 			return;
 		}
 
-		// Read configured threshold and calculate delay that exceeds it.
-		$threshold_ms       = $this->config->get( 'slow_hook_threshold', 100 );
-		$delay_microseconds = ( $threshold_ms * 1.5 ) * 1000;
-		$delay_seconds      = $delay_microseconds / 1000000;
+		// Read configured threshold and the delay that exceeds it.
+		$threshold_ms  = $this->config->get( 'slow_hook_threshold', 100 );
+		$delay_seconds = $this->get_slow_hook_delay_ms() / 1000;
 
 		echo '<h4>Slow Hook Execution Test</h4>';
 		printf(
@@ -431,16 +453,8 @@ class TestSuite {
 			(int) $threshold_ms
 		);
 
-		// Add a slow hook callback.
-		add_action(
-			'opa_test_slow_hook',
-			function () use ( $delay_microseconds ) {
-				usleep( $delay_microseconds );
-			}
-		);
-
 		$start = microtime( true );
-		do_action( 'opa_test_slow_hook' );
+		do_action( HookPerformanceService::TEST_HOOK );
 		$duration = microtime( true ) - $start;
 
 		echo '<p style="color: #28a745;">✓ Hook executed in ' . number_format( $duration, 3 ) . ' seconds</p>';
