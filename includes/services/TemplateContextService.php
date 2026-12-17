@@ -11,7 +11,7 @@
 
 namespace OPA\Services;
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 
 /**
  * Template Context Service Class
@@ -21,24 +21,30 @@ use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
 class TemplateContextService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
 
 	/**
+	 * Config.
+	 *
 	 * @var \OPA\Config
 	 */
 	private $config;
 
 	/**
-	 * @var array Active template spans
+	 * Active template spans.
+	 *
+	 * @var array
 	 */
 	private $active_spans = array();
 
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config       Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -77,6 +83,8 @@ class TemplateContextService {
 
 	/**
 	 * Start header template span
+	 *
+	 * @param string|null $name Name of the specific header file, if any.
 	 */
 	public function start_header_span( $name = null ) {
 		$this->start_template_span( 'header', $name ? "header-{$name}.php" : 'header.php' );
@@ -91,6 +99,8 @@ class TemplateContextService {
 
 	/**
 	 * Start footer template span
+	 *
+	 * @param string|null $name Name of the specific footer file, if any.
 	 */
 	public function start_footer_span( $name = null ) {
 		$this->start_template_span( 'footer', $name ? "footer-{$name}.php" : 'footer.php' );
@@ -105,6 +115,8 @@ class TemplateContextService {
 
 	/**
 	 * Start sidebar template span
+	 *
+	 * @param string|null $name Name of the specific sidebar file, if any.
 	 */
 	public function start_sidebar_span( $name = null ) {
 		$this->start_template_span( 'sidebar', $name ? "sidebar-{$name}.php" : 'sidebar.php' );
@@ -119,6 +131,10 @@ class TemplateContextService {
 
 	/**
 	 * Start template part span
+	 *
+	 * @param string      $slug The slug name for the generic template.
+	 * @param string|null $name The name of the specialized template, if any.
+	 * @param array       $args Additional arguments passed to the template.
 	 */
 	public function start_template_part_span( $slug, $name = null, $args = array() ) {
 		$template_name = $name ? "{$slug}-{$name}.php" : "{$slug}.php";
@@ -127,6 +143,10 @@ class TemplateContextService {
 
 	/**
 	 * End template part span
+	 *
+	 * @param string      $slug The slug name for the generic template.
+	 * @param string|null $name The name of the specialized template, if any.
+	 * @param array       $args Additional arguments passed to the template.
 	 */
 	public function end_template_part_span( $slug, $name = null, $args = array() ) {
 		$this->end_template_span( 'template_part' );
@@ -164,11 +184,13 @@ class TemplateContextService {
 				->setSpanKind( SpanKind::KIND_INTERNAL )
 				->startSpan();
 
-			$span->setAttributes( [
-				$prefix . 'code.function' => 'load_template',
-				$prefix . 'wp.template.name' => $template_name,
-				$prefix . 'wp.template.type' => $key,
-			] );
+			$span->setAttributes(
+				[
+					$prefix . 'code.function'    => 'load_template',
+					$prefix . 'wp.template.name' => $template_name,
+					$prefix . 'wp.template.type' => $key,
+				]
+			);
 
 			// Store span and its scope
 			$this->active_spans[ $key ] = [
@@ -178,6 +200,7 @@ class TemplateContextService {
 			];
 
 		} catch ( \Exception $e ) {
+			// Tracing must never break template rendering.
 		}
 	}
 
@@ -192,9 +215,9 @@ class TemplateContextService {
 		}
 
 		try {
-			$prefix = $this->get_prefix();
+			$prefix    = $this->get_prefix();
 			$span_data = $this->active_spans[ $key ];
-			$duration = microtime( true ) - $span_data['start'];
+			$duration  = microtime( true ) - $span_data['start'];
 
 			// Add duration attribute
 			$span_data['span']->setAttribute( $prefix . 'template.duration_ms', round( $duration * 1000, 2 ) );
@@ -209,6 +232,7 @@ class TemplateContextService {
 			unset( $this->active_spans[ $key ] );
 
 		} catch ( \Exception $e ) {
+			// Tracing must never break template rendering.
 		}
 	}
 
@@ -284,7 +308,7 @@ class TemplateContextService {
 		$relative_template = $this->get_relative_template_path( $template );
 
 		$attributes = [
-			'http.route'       => $relative_template, // Standard OTel semantic convention - keep unprefixed
+			'http.route'                 => $relative_template, // Standard OTel semantic convention - keep unprefixed
 			$prefix . 'wp.template.file' => $relative_template,
 		];
 
@@ -315,7 +339,7 @@ class TemplateContextService {
 	 */
 	private function get_relative_template_path( $template ) {
 		// Try to make it relative to theme directory
-		$theme_dir = get_template_directory();
+		$theme_dir      = get_template_directory();
 		$stylesheet_dir = get_stylesheet_directory();
 
 		if ( strpos( $template, $stylesheet_dir ) === 0 ) {

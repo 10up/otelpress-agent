@@ -210,7 +210,7 @@ class Settings {
 			id="opa_trace_url_pattern"
 			value="<?php echo esc_attr( $current_value ); ?>"
 			class="regular-text code"
-			<?php echo $disabled; ?>
+			<?php echo esc_attr( $disabled ); ?>
 			placeholder="https://your-collector.com/trace/{trace_id}"
 		/>
 
@@ -268,7 +268,7 @@ class Settings {
 				id="opa_admin_bar_indicator"
 				value="1"
 				<?php checked( $current_value, true ); ?>
-				<?php echo $disabled; ?>
+				<?php echo esc_attr( $disabled ); ?>
 			/>
 			<?php esc_html_e( 'Show trace information in the WordPress admin bar', 'otelpress-agent' ); ?>
 		</label>
@@ -468,42 +468,42 @@ class Settings {
 	 */
 	private function get_installation_status() {
 		$bootstrap = Bootstrap::get_instance();
-		$endpoint = $this->config->get_endpoint();
+		$endpoint  = $this->config->get_endpoint();
 
 		// Test OTLP endpoint connection.
 		$endpoint_status = $this->test_otlp_connection();
 
 		return [
 			'bootstrap_loaded'   => [
-				'label'  => __( 'Bootstrap Loaded Early', 'otelpress-agent' ),
-				'status' => defined( 'OPA_BOOTSTRAP_LOADED' ),
+				'label'   => __( 'Bootstrap Loaded Early', 'otelpress-agent' ),
+				'status'  => defined( 'OPA_BOOTSTRAP_LOADED' ),
 				'message' => defined( 'OPA_BOOTSTRAP_LOADED' )
 					? __( 'Bootstrap loaded from wp-config.php', 'otelpress-agent' )
 					: __( 'Bootstrap not loaded early - add to wp-config.php for full functionality', 'otelpress-agent' ),
 			],
 			'otel_initialized'   => [
-				'label'  => __( 'OpenTelemetry Initialized', 'otelpress-agent' ),
-				'status' => $bootstrap->is_active(),
+				'label'   => __( 'OpenTelemetry Initialized', 'otelpress-agent' ),
+				'status'  => $bootstrap->is_active(),
 				'message' => $bootstrap->is_active()
 					? __( 'OpenTelemetry SDK is active', 'otelpress-agent' )
 					: __( 'OpenTelemetry not initialized - check configuration', 'otelpress-agent' ),
 			],
 			'otlp_endpoint'      => [
-				'label'  => __( 'OTLP Endpoint Connection', 'otelpress-agent' ),
-				'status' => $endpoint_status['success'],
+				'label'   => __( 'OTLP Endpoint Connection', 'otelpress-agent' ),
+				'status'  => $endpoint_status['success'],
 				'message' => $endpoint_status['message'],
 			],
 			'extension_loaded'   => [
-				'label'  => __( 'PHP Extension Loaded', 'otelpress-agent' ),
-				'status' => $this->config->is_extension_loaded(),
+				'label'   => __( 'PHP Extension Loaded', 'otelpress-agent' ),
+				'status'  => $this->config->is_extension_loaded(),
 				'message' => $this->config->is_extension_loaded()
 					? __( 'OpenTelemetry PHP extension is loaded', 'otelpress-agent' )
 					: __( 'Extension not loaded (optional) - install for low-level instrumentation', 'otelpress-agent' ),
 				'warning' => ! $this->config->is_extension_loaded(),
 			],
 			'composer_installed' => [
-				'label'  => __( 'Composer Dependencies', 'otelpress-agent' ),
-				'status' => file_exists( OPA_PLUGIN_DIR . '/vendor-prefixed/autoload.php' ),
+				'label'   => __( 'Composer Dependencies', 'otelpress-agent' ),
+				'status'  => file_exists( OPA_PLUGIN_DIR . '/vendor-prefixed/autoload.php' ),
 				'message' => file_exists( OPA_PLUGIN_DIR . '/vendor-prefixed/autoload.php' )
 					? __( 'Composer dependencies are installed', 'otelpress-agent' )
 					: __( 'Run composer install in plugin directory', 'otelpress-agent' ),
@@ -512,7 +512,7 @@ class Settings {
 				'label'   => __( 'Distributed Tracing', 'otelpress-agent' ),
 				'status'  => ! empty( $_SERVER['HTTP_TRACEPARENT'] ),
 				'message' => ! empty( $_SERVER['HTTP_TRACEPARENT'] )
-					? sprintf( __( 'Trace context detected: %s', 'otelpress-agent' ), substr( $_SERVER['HTTP_TRACEPARENT'], 0, 50 ) . '...' )
+					? sprintf( __( 'Trace context detected: %s', 'otelpress-agent' ), substr( sanitize_text_field( wp_unslash( $_SERVER['HTTP_TRACEPARENT'] ) ), 0, 50 ) . '...' )
 					: __( 'No incoming trace context detected - distributed tracing not configured', 'otelpress-agent' ),
 				'info'    => true, // Informational only, doesn't affect overall status
 			],
@@ -526,7 +526,7 @@ class Settings {
 	 */
 	private function get_active_tab() {
 		$allowed_tabs = [ 'status', 'config', 'configurator', 'tests', 'docs' ];
-		$tab = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'status';
+		$tab          = isset( $_GET['tab'] ) ? sanitize_key( $_GET['tab'] ) : 'status';
 
 		return in_array( $tab, $allowed_tabs, true ) ? $tab : 'status';
 	}
@@ -620,7 +620,7 @@ class Settings {
 		}
 
 		$active_tab = $this->get_active_tab();
-		$status = $this->get_installation_status();
+		$status     = $this->get_installation_status();
 
 		// For full "ACTIVE" status, require all critical components including OTLP endpoint connection.
 		$all_active = $status['bootstrap_loaded']['status']
@@ -648,7 +648,7 @@ class Settings {
 			<nav class="nav-tab-wrapper">
 				<?php foreach ( $tabs as $tab_key => $tab_label ) : ?>
 					<a href="<?php echo esc_url( admin_url( 'options-general.php?page=otelpress-agent&tab=' . $tab_key ) ); ?>"
-					   class="nav-tab <?php echo $active_tab === $tab_key ? 'nav-tab-active' : ''; ?>">
+						class="nav-tab <?php echo $active_tab === $tab_key ? 'nav-tab-active' : ''; ?>">
 						<?php echo esc_html( $tab_label ); ?>
 					</a>
 				<?php endforeach; ?>
@@ -689,14 +689,14 @@ class Settings {
 							<div class="opa-check-item">
 								<?php
 								// Determine check type: info, warning, error, or success
-								$is_info = isset( $check['info'] ) && $check['info'];
+								$is_info    = isset( $check['info'] ) && $check['info'];
 								$is_warning = isset( $check['warning'] ) && $check['warning'];
 								// Info checks: show blue icon only when NOT detected (status=false), otherwise show green checkmark
-								$icon_class = ( $is_info && ! $check['status'] ) ? 'opa-check-info' : ( $check['status'] ? 'opa-check-success' : ( $is_warning ? 'opa-check-warning' : 'opa-check-error' ) );
+								$icon_class  = ( $is_info && ! $check['status'] ) ? 'opa-check-info' : ( $check['status'] ? 'opa-check-success' : ( $is_warning ? 'opa-check-warning' : 'opa-check-error' ) );
 								$icon_symbol = ( $is_info && ! $check['status'] ) ? 'ℹ' : ( $check['status'] ? '✓' : ( $is_warning ? '⚠' : '✗' ) );
 								?>
-								<span class="opa-check-icon <?php echo $icon_class; ?>">
-									<?php echo $icon_symbol; ?>
+								<span class="opa-check-icon <?php echo esc_attr( $icon_class ); ?>">
+									<?php echo esc_html( $icon_symbol ); ?>
 								</span>
 								<strong><?php echo esc_html( $check['label'] ); ?>:</strong>
 								<?php echo esc_html( $check['message'] ); ?>
@@ -709,7 +709,7 @@ class Settings {
 									if ( ! empty( $guide ) ) :
 										$guide_class = $is_info ? 'opa-troubleshooting-info' : 'opa-troubleshooting';
 										?>
-										<div class="<?php echo $guide_class; ?>">
+										<div class="<?php echo esc_attr( $guide_class ); ?>">
 											<strong class="opa-troubleshooting-title">
 												<?php echo esc_html( $guide['title'] ); ?>
 											</strong>
@@ -882,49 +882,49 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 * @return void
 	 */
 	private function render_core_config() {
-		$endpoint = $this->config->get_endpoint();
+		$endpoint     = $this->config->get_endpoint();
 		$has_endpoint = ! empty( $endpoint );
 
 		$core_config = [
 			[
-				'label' => __( 'Service Name', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SERVICE_NAME',
-				'value' => $this->config->get_service_name(),
-				'description' => __( 'Name of your WordPress service in traces', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SERVICE_NAME' ),
+				'label'         => __( 'Service Name', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SERVICE_NAME',
+				'value'         => $this->config->get_service_name(),
+				'description'   => __( 'Name of your WordPress service in traces', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SERVICE_NAME' ),
 				'default_value' => $this->config->get_default( 'service_name' ),
 			],
 			[
-				'label' => __( 'Cron Service Name', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_CRON_SERVICE_NAME',
-				'value' => $this->config->get_cron_service_name(),
-				'description' => __( 'Separate service name for cron jobs in traces', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_CRON_SERVICE_NAME' ),
+				'label'         => __( 'Cron Service Name', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_CRON_SERVICE_NAME',
+				'value'         => $this->config->get_cron_service_name(),
+				'description'   => __( 'Separate service name for cron jobs in traces', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_CRON_SERVICE_NAME' ),
 				'default_value' => $this->config->get_default( 'cron_service_name' ),
 			],
 			[
-				'label' => __( 'OTLP Endpoint', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENDPOINT',
-				'value' => $endpoint,
-				'description' => __( 'OpenTelemetry collector endpoint URL (test in Status & Setup tab)', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_ENDPOINT' ),
+				'label'         => __( 'OTLP Endpoint', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_ENDPOINT',
+				'value'         => $endpoint,
+				'description'   => __( 'OpenTelemetry collector endpoint URL (test in Status & Setup tab)', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_ENDPOINT' ),
 				'default_value' => $this->config->get_default( 'endpoint' ),
 			],
 			[
-				'label' => __( 'Environment', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENVIRONMENT',
-				'value' => $this->config->get_environment(),
-				'description' => __( 'Deployment environment (falls back to WP_ENVIRONMENT_TYPE)', 'otelpress-agent' ),
-				'testable' => false,
-				'is_default' => ! defined( 'WP_OTEL_ENVIRONMENT' ),
+				'label'         => __( 'Environment', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_ENVIRONMENT',
+				'value'         => $this->config->get_environment(),
+				'description'   => __( 'Deployment environment (falls back to WP_ENVIRONMENT_TYPE)', 'otelpress-agent' ),
+				'testable'      => false,
+				'is_default'    => ! defined( 'WP_OTEL_ENVIRONMENT' ),
 				'default_value' => null, // Environment has no fixed default
 			],
 			[
-				'label' => __( 'Attribute Prefix', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ATTRIBUTE_PREFIX',
-				'value' => $this->config->get_attribute_prefix(),
-				'description' => __( 'Prefix for custom span attributes', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_ATTRIBUTE_PREFIX' ),
+				'label'         => __( 'Attribute Prefix', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_ATTRIBUTE_PREFIX',
+				'value'         => $this->config->get_attribute_prefix(),
+				'description'   => __( 'Prefix for custom span attributes', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_ATTRIBUTE_PREFIX' ),
 				'default_value' => $this->config->get_default( 'attribute_prefix' ),
 			],
 		];
@@ -996,64 +996,64 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	private function render_feature_flags() {
 		$features = [
-			'transaction_naming' => [
-				'label' => __( 'Transaction Naming', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_TRANSACTION_NAMING',
+			'transaction_naming'        => [
+				'label'       => __( 'Transaction Naming', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_TRANSACTION_NAMING',
 				'description' => __( 'Rich transaction names for frontend, admin, and REST API requests', 'otelpress-agent' ),
 			],
-			'template_tracking' => [
-				'label' => __( 'Template Tracking', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_TEMPLATE_TRACKING',
+			'template_tracking'         => [
+				'label'       => __( 'Template Tracking', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_TEMPLATE_TRACKING',
 				'description' => __( 'Track theme and template loading with child spans', 'otelpress-agent' ),
 			],
-			'content_context' => [
-				'label' => __( 'Content Context', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_CONTENT_CONTEXT',
+			'content_context'           => [
+				'label'       => __( 'Content Context', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_CONTENT_CONTEXT',
 				'description' => __( 'Track post types, taxonomies, and search queries', 'otelpress-agent' ),
 			],
-			'user_context' => [
-				'label' => __( 'User Context', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_USER_CONTEXT',
+			'user_context'              => [
+				'label'       => __( 'User Context', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_USER_CONTEXT',
 				'description' => __( 'Track user authentication and roles', 'otelpress-agent' ),
 			],
-			'error_tracking' => [
-				'label' => __( 'Error Tracking', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_ERROR_TRACKING',
+			'error_tracking'            => [
+				'label'       => __( 'Error Tracking', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_ERROR_TRACKING',
 				'description' => __( 'Record PHP errors and exceptions in spans', 'otelpress-agent' ),
 			],
-			'hook_tracing' => [
-				'label' => __( 'Hook Tracing', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_HOOK_TRACING',
+			'hook_tracing'              => [
+				'label'       => __( 'Hook Tracing', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_HOOK_TRACING',
 				'description' => __( 'Create spans for slow WordPress hooks', 'otelpress-agent' ),
 			],
-			'cron_tracking' => [
-				'label' => __( 'Cron Tracking', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_CRON_TRACKING',
+			'cron_tracking'             => [
+				'label'       => __( 'Cron Tracking', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_CRON_TRACKING',
 				'description' => __( 'Track cron jobs with separate service name and create spans for slow tasks', 'otelpress-agent' ),
 			],
 			'low_level_instrumentation' => [
-				'label' => __( 'Low-Level Instrumentation', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION',
+				'label'       => __( 'Low-Level Instrumentation', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION',
 				'description' => __( 'Trace file I/O, database, remote requests, and serialization (requires PHP extension)', 'otelpress-agent' ),
 			],
-			'propagate_trace_context' => [
-				'label' => __( 'Propagate Trace Context', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_PROPAGATE_TRACE_CONTEXT',
+			'propagate_trace_context'   => [
+				'label'       => __( 'Propagate Trace Context', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_PROPAGATE_TRACE_CONTEXT',
 				'description' => __( 'Inject W3C traceparent headers into same-site HTTP requests for distributed tracing', 'otelpress-agent' ),
 			],
-			'log_export' => [
-				'label' => __( 'Log Export', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_ENABLE_LOG_EXPORT',
+			'log_export'                => [
+				'label'       => __( 'Log Export', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_ENABLE_LOG_EXPORT',
 				'description' => __( 'Export logs to OTLP collector', 'otelpress-agent' ),
 			],
-			'capture_backtraces' => [
-				'label' => __( 'Capture Backtraces', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_CAPTURE_BACKTRACES',
+			'capture_backtraces'        => [
+				'label'       => __( 'Capture Backtraces', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_CAPTURE_BACKTRACES',
 				'description' => __( 'Include backtraces in low-level instrumentation and hook tracing spans', 'otelpress-agent' ),
 			],
-			'expose_trace_context_js' => [
-				'label' => __( 'Expose Trace Context to JavaScript', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_EXPOSE_TRACE_CONTEXT_JS',
+			'expose_trace_context_js'   => [
+				'label'       => __( 'Expose Trace Context to JavaScript', 'otelpress-agent' ),
+				'key'         => 'WP_OTEL_EXPOSE_TRACE_CONTEXT_JS',
 				'description' => __( 'Expose window.WP_OTEL_TRACE_CONTEXT for AJAX request correlation', 'otelpress-agent' ),
 			],
 		];
@@ -1070,8 +1070,8 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 			<tbody>
 				<?php foreach ( $features as $feature_key => $feature ) : ?>
 					<?php
-					$enabled = $this->config->is_enabled( $feature_key );
-					$is_default = ! defined( $feature['key'] );
+					$enabled       = $this->config->is_enabled( $feature_key );
+					$is_default    = ! defined( $feature['key'] );
 					$default_value = $this->config->get_feature_default( $feature_key );
 					?>
 					<tr>
@@ -1105,59 +1105,59 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	private function render_thresholds() {
 		$thresholds = [
 			[
-				'label' => __( 'Slow Query', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_QUERY_THRESHOLD',
-				'value' => $this->config->get( 'slow_query_threshold' ),
-				'description' => __( 'Database queries', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_QUERY_THRESHOLD' ),
+				'label'         => __( 'Slow Query', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_QUERY_THRESHOLD',
+				'value'         => $this->config->get( 'slow_query_threshold' ),
+				'description'   => __( 'Database queries', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_QUERY_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_query_threshold' ),
 			],
 			[
-				'label' => __( 'Slow I/O', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_IO_THRESHOLD',
-				'value' => $this->config->get( 'slow_io_threshold' ),
-				'description' => __( 'File read/write operations', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_IO_THRESHOLD' ),
+				'label'         => __( 'Slow I/O', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_IO_THRESHOLD',
+				'value'         => $this->config->get( 'slow_io_threshold' ),
+				'description'   => __( 'File read/write operations', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_IO_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_io_threshold' ),
 			],
 			[
-				'label' => __( 'Slow Remote requests', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_HTTP_THRESHOLD',
-				'value' => $this->config->get( 'slow_http_threshold' ),
-				'description' => __( 'Remote requests (curl, wp_remote_get)', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_HTTP_THRESHOLD' ),
+				'label'         => __( 'Slow Remote requests', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_HTTP_THRESHOLD',
+				'value'         => $this->config->get( 'slow_http_threshold' ),
+				'description'   => __( 'Remote requests (curl, wp_remote_get)', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_HTTP_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_http_threshold' ),
 			],
 			[
-				'label' => __( 'Slow Directory', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_DIR_THRESHOLD',
-				'value' => $this->config->get( 'slow_dir_threshold' ),
-				'description' => __( 'Directory operations (scandir, glob)', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_DIR_THRESHOLD' ),
+				'label'         => __( 'Slow Directory', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_DIR_THRESHOLD',
+				'value'         => $this->config->get( 'slow_dir_threshold' ),
+				'description'   => __( 'Directory operations (scandir, glob)', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_DIR_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_dir_threshold' ),
 			],
 			[
-				'label' => __( 'Slow Serialization', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_SERIALIZATION_THRESHOLD',
-				'value' => $this->config->get( 'slow_serialization_threshold' ),
-				'description' => __( 'Serialize/unserialize, JSON encode/decode', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_SERIALIZATION_THRESHOLD' ),
+				'label'         => __( 'Slow Serialization', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_SERIALIZATION_THRESHOLD',
+				'value'         => $this->config->get( 'slow_serialization_threshold' ),
+				'description'   => __( 'Serialize/unserialize, JSON encode/decode', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_SERIALIZATION_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_serialization_threshold' ),
 			],
 			[
-				'label' => __( 'Slow Hook', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_HOOK_THRESHOLD',
-				'value' => $this->config->get( 'slow_hook_threshold' ),
-				'description' => __( 'WordPress hook execution', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_HOOK_THRESHOLD' ),
+				'label'         => __( 'Slow Hook', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_HOOK_THRESHOLD',
+				'value'         => $this->config->get( 'slow_hook_threshold' ),
+				'description'   => __( 'WordPress hook execution', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_HOOK_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_hook_threshold' ),
 			],
 			[
-				'label' => __( 'Slow Cron Task', 'otelpress-agent' ),
-				'key' => 'WP_OTEL_SLOW_CRON_THRESHOLD',
-				'value' => $this->config->get( 'slow_cron_threshold' ),
-				'description' => __( 'Cron job execution', 'otelpress-agent' ),
-				'is_default' => ! defined( 'WP_OTEL_SLOW_CRON_THRESHOLD' ),
+				'label'         => __( 'Slow Cron Task', 'otelpress-agent' ),
+				'key'           => 'WP_OTEL_SLOW_CRON_THRESHOLD',
+				'value'         => $this->config->get( 'slow_cron_threshold' ),
+				'description'   => __( 'Cron job execution', 'otelpress-agent' ),
+				'is_default'    => ! defined( 'WP_OTEL_SLOW_CRON_THRESHOLD' ),
 				'default_value' => $this->config->get_default( 'slow_cron_threshold' ),
 			],
 		];
@@ -1213,15 +1213,15 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 
 		// Test the connection by making a request to the traces endpoint.
 		$test_url = trailingslashit( $endpoint ) . 'v1/traces';
-		$headers = [
+		$headers  = [
 			'Content-Type' => 'application/json',
 		];
 
 		$response = wp_remote_get(
 			$test_url,
 			[
-				'headers' => $headers,
-				'timeout' => 3,
+				'headers'   => $headers,
+				'timeout'   => 3,
 				'sslverify' => false, // Allow self-signed certificates for local testing.
 			]
 		);
@@ -1277,7 +1277,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	public function ajax_retest_status() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_retest_status' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_retest_status' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -1348,7 +1348,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 * @return void
 	 */
 	private function render_cron_config() {
-		$max_cron_spans = $this->config->get( 'max_cron_spans', 50 );
+		$max_cron_spans         = $this->config->get( 'max_cron_spans', 50 );
 		$max_cron_spans_default = $this->config->get_default( 'max_cron_spans' );
 
 		?>
@@ -1397,7 +1397,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	public function ajax_enable_debug_mode() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_enable_debug_mode' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_enable_debug_mode' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -1419,21 +1419,18 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 			wp_send_json_error( [ 'message' => __( 'Failed to parse saved configuration', 'otelpress-agent' ) ] );
 		}
 
-		// Create cookie data.
-		$cookie_data = [
-			'version'   => 1,
-			'app_key'   => $this->config->get_debug_app_key(),
-			'timestamp' => time(),
-			'config'    => $config,
-		];
+		$cookie_value = $this->config->create_debug_cookie_value( $config );
 
-		// Encode as base64 JSON.
-		$cookie_value = base64_encode( wp_json_encode( $cookie_data ) );
+		if ( '' === $cookie_value ) {
+			wp_send_json_error( [ 'message' => __( 'Debug mode is not available because AUTH_KEY and AUTH_SALT are not defined in wp-config.php.', 'otelpress-agent' ) ] );
+		}
 
-		wp_send_json_success( [
-			'cookie_value' => $cookie_value,
-			'message'      => __( 'Debug mode enabled successfully', 'otelpress-agent' ),
-		] );
+		wp_send_json_success(
+			[
+				'cookie_value' => $cookie_value,
+				'message'      => __( 'Debug mode enabled successfully', 'otelpress-agent' ),
+			]
+		);
 	}
 
 	/**
@@ -1443,7 +1440,7 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 	 */
 	public function ajax_disable_debug_mode() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_disable_debug_mode' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_disable_debug_mode' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -1453,8 +1450,10 @@ define( 'WP_OTEL_ENDPOINT', 'http://localhost:4318' );<br>
 		}
 
 		// Return success - JavaScript will delete the cookie.
-		wp_send_json_success( [
-			'message' => __( 'Debug mode disabled successfully', 'otelpress-agent' ),
-		] );
+		wp_send_json_success(
+			[
+				'message' => __( 'Debug mode disabled successfully', 'otelpress-agent' ),
+			]
+		);
 	}
 }

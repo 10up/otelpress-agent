@@ -1,0 +1,25 @@
+{
+  "name": "otelpress-agent",
+  "private": true,
+  "description": "Development tooling for the OtelPress Agent end-to-end tests.",
+  "license": "GPL-2.0-or-later",
+  "scripts": {
+    "env": "wp-env",
+    "env:start": "wp-env start && npm run collector:start && npm run e2e:setup",
+    "env:stop": "npm run collector:stop && wp-env stop",
+    "collector:start": "./bin/e2e-collector.sh start",
+    "collector:stop": "./bin/e2e-collector.sh stop",
+    "e2e:setup": "./bin/setup-e2e-env.sh",
+    "playwright:test": "playwright test -c tests/e2e/playwright.config.ts",
+    "playwright:ui": "playwright test -c tests/e2e/playwright.config.ts --ui"
+  },
+  "workspaces": [
+    "tests/e2e"
+  ],
+  "devDependencies": {
+    "@wordpress/env": "^12.4.1"
+  },
+  "engines": {
+    "node": ">=24.18.0"
+  }
+}

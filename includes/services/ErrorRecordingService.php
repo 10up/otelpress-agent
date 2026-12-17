@@ -11,7 +11,7 @@
 
 namespace OPA\Services;
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\StatusCode;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\StatusCode;
 
 /**
  * Error Recording Service Class
@@ -21,26 +21,36 @@ use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\StatusCode;
 class ErrorRecordingService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
 
 	/**
-	 * @var int Error count limiter
+	 * Error count limiter.
+	 *
+	 * @var int
 	 */
 	private $error_count = 0;
 
 	/**
-	 * @var int Maximum errors to record per request
+	 * Maximum errors to record per request.
+	 *
+	 * @var int
 	 */
 	private $max_errors = 10;
 
 	/**
-	 * @var callable|null Previous error handler
+	 * Previous error handler.
+	 *
+	 * @var callable|null
 	 */
 	private $previous_error_handler = null;
 
 	/**
+	 * Config.
+	 *
 	 * @var \OPA\Config
 	 */
 	private $config;
@@ -48,7 +58,7 @@ class ErrorRecordingService {
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config       Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -90,7 +100,8 @@ class ErrorRecordingService {
 	/**
 	 * Handle uncaught exceptions
 	 *
-	 * @param \Throwable $exception
+	 * @param \Throwable $exception The uncaught exception.
+	 * @throws \Throwable Always, so WordPress can handle the exception.
 	 */
 	public function handle_exception( \Throwable $exception ) {
 		$this->record_error( $exception->getMessage(), $exception );
@@ -137,16 +148,15 @@ class ErrorRecordingService {
 			E_USER_DEPRECATED   => 'E_USER_DEPRECATED',
 		);
 
-		// E_STRICT was deprecated in PHP 8.4 - only add if defined.
-		if ( defined( 'E_STRICT' ) ) {
-			$error_names[ E_STRICT ] = 'E_STRICT';
-		}
+		// The E_STRICT constant is deprecated since PHP 8.4 and referencing it emits a
+		// deprecation notice, so its value (2048) is used instead.
+		$error_names[2048] = 'E_STRICT';
 
 		$error_type = $error_names[ $errno ] ?? 'UNKNOWN';
 
 		// Record error as span event.
 		if ( $this->span_manager->is_active() ) {
-			$this->error_count++;
+			++$this->error_count;
 
 			$prefix = $this->get_prefix();
 
@@ -154,10 +164,10 @@ class ErrorRecordingService {
 			$this->span_manager->add_span_event(
 				'exception',
 				array(
-					'exception.type'    => $error_type,
-					'exception.message' => $errstr,
-					'code.filepath'     => $errfile,
-					'code.lineno'       => $errline,
+					'exception.type'        => $error_type,
+					'exception.message'     => $errstr,
+					'code.filepath'         => $errfile,
+					'code.lineno'           => $errline,
 					$prefix . 'error.level' => $errno,
 				)
 			);
@@ -189,7 +199,7 @@ class ErrorRecordingService {
 	/**
 	 * Record wp_die calls
 	 *
-	 * @param string $function
+	 * @param string $function The current wp_die handler.
 	 * @return string
 	 */
 	public function record_wp_die( $function ) {
@@ -205,7 +215,7 @@ class ErrorRecordingService {
 	/**
 	 * Record an error or exception
 	 *
-	 * @param string $message Error message
+	 * @param string          $message Error message
 	 * @param \Throwable|null $exception Optional exception object
 	 * @return bool Success status
 	 */
@@ -219,22 +229,27 @@ class ErrorRecordingService {
 			return false;
 		}
 
-		$this->error_count++;
+		++$this->error_count;
 
 		$prefix = $this->get_prefix();
 
 		// Record exception if provided
 		if ( $exception ) {
-			$this->span_manager->record_exception( $exception, [
-				$prefix . 'error.type'    => get_class( $exception ),
-				$prefix . 'error.message' => $message,
-			] );
+			$this->span_manager->record_exception(
+				$exception,
+				[
+					$prefix . 'error.type'    => get_class( $exception ),
+					$prefix . 'error.message' => $message,
+				]
+			);
 		} else {
 			// Record as span attribute if no exception object
-			$this->span_manager->add_span_attributes( [
-				$prefix . 'error.message' => $message,
-				$prefix . 'error.count'   => $this->error_count,
-			] );
+			$this->span_manager->add_span_attributes(
+				[
+					$prefix . 'error.message' => $message,
+					$prefix . 'error.count'   => $this->error_count,
+				]
+			);
 		}
 
 		// Set span status to error

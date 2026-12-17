@@ -9,9 +9,9 @@
 
 namespace OPA\Services;
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Logs\LoggerInterface;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Logs\Severity;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Logs\LoggerInterface;
+use OPA\VendorPrefixed\OpenTelemetry\API\Logs\Severity;
 
 /**
  * LoggingService Class
@@ -44,7 +44,7 @@ class LoggingService {
 	/**
 	 * Constructor.
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -55,9 +55,10 @@ class LoggingService {
 		try {
 			$logger_provider = Globals::loggerProvider();
 			if ( $logger_provider ) {
-				$this->logger = $logger_provider->getLogger( 'wordpress', '1.0.0' );
+				$this->logger = $logger_provider->getLogger( 'WordPress', OPA_VERSION );
 			}
 		} catch ( \Exception $e ) {
+			// Logging stays disabled when the logger cannot be created.
 		}
 	}
 
@@ -96,7 +97,7 @@ class LoggingService {
 			}
 
 			// Create and emit log record.
-			$log_record = ( new \OPA\Vendor_Prefixed\OpenTelemetry\API\Logs\LogRecord( $message ) )
+			$log_record = ( new \OPA\VendorPrefixed\OpenTelemetry\API\Logs\LogRecord( $message ) )
 				->setSeverityNumber( $severity )
 				->setAttributes( $attributes );
 

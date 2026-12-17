@@ -23,10 +23,9 @@ It provides automatic instrumentation of WordPress requests, database queries, h
 ## Requirements
 
 - **WordPress:** 6.0 or higher
-- **PHP:** 8.0 or higher
+- **PHP:** 8.2 or higher
 - **PHP Extensions:**
   - `opentelemetry` PHP extension (optional but recommended for low-level instrumentation)
-- **Composer:** For installing dependencies
 - **OpenTelemetry Collector:** Any OTLP-compatible backend
   - [SigNoz](https://signoz.io/)
   - [Jaeger](https://www.jaegertracing.io/)
@@ -36,27 +35,26 @@ It provides automatic instrumentation of WordPress requests, database queries, h
 
 ## Installation
 
+OtelPress Agent must be installed as a must-use plugin (mu-plugin), so it can instrument WordPress before it fully loads.
+
 ### 1. Install as Must-Use Plugin
 
-OtelPress Agent must be installed as a must-use (mu-plugin) to instrument WordPress before it fully loads:
+Every [release](https://github.com/10up/otelpress-agent/releases) has an `otelpress-agent.zip` file attached, with all dependencies included. Run the commands below from the WordPress root directory, replacing `1.0.2` with the latest release:
 
 ```bash
-cd wp-content/mu-plugins
-git clone https://github.com/10up/otelpress-agent.git
-cd otelpress-agent
-composer install
-```
-
-### 2. Create Loader Symlink
-
-WordPress doesn't auto-load subdirectories in mu-plugins, so create a symlink to the loader:
-
-```bash
-cd wp-content/mu-plugins
+pushd wp-content/mu-plugins
+curl -fsSLO https://github.com/10up/otelpress-agent/releases/download/1.0.2/otelpress-agent.zip
+unzip -q otelpress-agent.zip
+rm otelpress-agent.zip
 ln -s otelpress-agent/otelpress-agent-loader.php otelpress-agent-loader.php
+popd
 ```
 
-### 3. Add Bootstrap to wp-config.php
+The last command before `popd` creates a symlink to the plugin's loader file, as WordPress does not load plugins from subdirectories of `mu-plugins`.
+
+To run the plugin from source instead, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+### 2. Add Bootstrap to wp-config.php
 
 Add this code to `wp-config.php` **BEFORE** the line `require_once ABSPATH . 'wp-settings.php';`:
 
@@ -67,7 +65,7 @@ if ( file_exists( __DIR__ . '/wp-content/mu-plugins/otelpress-agent/bootstrap.ph
 }
 ```
 
-### 4. Configure Core Settings
+### 3. Configure Core Settings
 
 Add your OpenTelemetry collector endpoint to `wp-config.php`:
 
@@ -82,7 +80,7 @@ define( 'WP_OTEL_SERVICE_NAME', 'my-wordpress-site' );
 define( 'WP_OTEL_ENVIRONMENT', 'production' );
 ```
 
-### 5. Install PHP Extension (Optional but Recommended)
+### 4. Install PHP Extension (Optional but Recommended)
 
 For low-level instrumentation (file I/O, database queries), install the OpenTelemetry PHP extension:
 
@@ -108,10 +106,10 @@ Control which features are active:
 // Core features (enabled by default)
 define( 'WP_OTEL_ENABLE_TRANSACTION_NAMING', true );     // Rich transaction names
 define( 'WP_OTEL_ENABLE_ERROR_TRACKING', true );         // PHP errors and exceptions
-define( 'WP_OTEL_ENABLE_HOOK_TRACING', true );          // WordPress hooks
 define( 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION', true ); // File I/O, DB, HTTP
 
 // Optional features (disabled by default)
+define( 'WP_OTEL_ENABLE_HOOK_TRACING', false );         // Spans for slow WordPress hooks
 define( 'WP_OTEL_ENABLE_TEMPLATE_TRACKING', false );    // Theme template loading
 define( 'WP_OTEL_ENABLE_CONTENT_CONTEXT', false );      // Post types, taxonomies
 define( 'WP_OTEL_ENABLE_USER_CONTEXT', false );         // User roles (may contain PII)
@@ -135,7 +133,12 @@ define( 'WP_OTEL_SLOW_HOOK_THRESHOLD', 100 );          // WordPress hooks
 
 ### Hook Tracing Configuration
 
+Hook tracing is disabled by default, because it times every callback of the hooks it watches on each request. Enable it with `WP_OTEL_ENABLE_HOOK_TRACING`; the settings below only apply when it is on.
+
 ```php
+// Create spans for slow WordPress hooks
+define( 'WP_OTEL_ENABLE_HOOK_TRACING', true );
+
 // Automatically trace ANY hook exceeding threshold (suppresses deprecation warnings)
 define( 'WP_OTEL_TRACE_ALL_SLOW_HOOKS', true );
 
@@ -164,7 +167,7 @@ Debug mode allows administrators to temporarily override configuration for testi
 
 The debug cookie:
 - Lasts 24 hours
-- Only works with your site's `AUTH_KEY` for security
+- Is signed with your site's `AUTH_KEY` and `AUTH_SALT`, so it only works on the site that issued it
 - Can be quickly toggled on/off via the admin bar
 - Automatically updates when you save new configuration
 
@@ -274,7 +277,7 @@ OtelPress Agent is designed for production use with minimal overhead:
 
 1. **Verify installation**: `php -m | grep opentelemetry`
 2. **Check php.ini**: Ensure `extension=opentelemetry.so` is present
-3. **Restart PHP**: `sudo systemctl restart php8.0-fpm` (adjust version as needed)
+3. **Restart PHP**: `sudo systemctl restart php8.2-fpm` (adjust version as needed)
 4. **Check module path**: `php -i | grep extension_dir`
 
 ### Slow performance
@@ -286,7 +289,7 @@ OtelPress Agent is designed for production use with minimal overhead:
 
 ### Debug mode not working
 
-1. **Check AUTH_KEY**: Ensure `AUTH_KEY` is defined in wp-config.php
+1. **Check AUTH_KEY and AUTH_SALT**: Ensure both are defined in wp-config.php, before the line that loads `bootstrap.php`
 2. **Clear cookies**: Delete `otel_debug_cookie` and try again
 3. **Save configuration first**: Debug mode requires saved configuration in Configurator tab
 4. **Check browser console**: Look for "OtelPress: Debug cookie" messages

@@ -1,0 +1,40 @@
+name: Build with vendor
+
+permissions:
+  contents: read
+
+on:
+  pull_request:
+    branches:
+      - develop
+      - trunk
+
+jobs:
+  wordpress:
+    name: Release
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v7
+
+    - name: Set PHP version
+      uses: shivammathur/setup-php@v2
+      with:
+        php-version: '8.2'
+        coverage: none
+
+    - name: Build
+      run: composer install --no-dev
+
+    - name: Assemble the plugin as it will be released
+      run: |
+        mkdir -p build/otelpress-agent
+        git add -f vendor-prefixed/*
+        git archive --format=tar "$(git -c user.name=github-actions -c user.email=github-actions@github.com stash create)" | tar -x -C build/otelpress-agent
+
+    - name: Make artifacts available
+      uses: actions/upload-artifact@v7
+      with:
+        name: otelpress-agent
+        retention-days: 2
+        path: ${{ github.workspace }}/build

@@ -12,26 +12,26 @@ namespace OPA;
 
 // Define version constant if not already defined (when loaded from wp-config.php).
 if ( ! defined( 'OPA_VERSION' ) ) {
-	define( 'OPA_VERSION', '1.0.0' );
+	define( 'OPA_VERSION', '1.0.2' );
 }
 
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\StatusCode;
-use OPA\Vendor_Prefixed\OpenTelemetry\Context\Context;
-use OPA\Vendor_Prefixed\OpenTelemetry\Contrib\Otlp\LogsExporter;
-use OPA\Vendor_Prefixed\OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
-use OPA\Vendor_Prefixed\OpenTelemetry\Contrib\Otlp\SpanExporter;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Common\Attribute\Attributes;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Logs\LoggerProviderBuilder;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Logs\LoggerProviderInterface;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Logs\Processor\BatchLogRecordProcessor;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Resource\ResourceInfo;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\Sampler\AlwaysOnSampler;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\Sampler\ParentBased;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
-use OPA\Vendor_Prefixed\OpenTelemetry\SDK\Trace\TracerProvider;
-use OPA\Vendor_Prefixed\OpenTelemetry\SemConv\ResourceAttributes;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\StatusCode;
+use OPA\VendorPrefixed\OpenTelemetry\Context\Context;
+use OPA\VendorPrefixed\OpenTelemetry\Contrib\Otlp\LogsExporter;
+use OPA\VendorPrefixed\OpenTelemetry\Contrib\Otlp\OtlpHttpTransportFactory;
+use OPA\VendorPrefixed\OpenTelemetry\Contrib\Otlp\SpanExporter;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Common\Attribute\Attributes;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Logs\LoggerProviderBuilder;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Logs\LoggerProviderInterface;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Logs\Processor\BatchLogRecordProcessor;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Resource\ResourceInfo;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\Sampler\AlwaysOnSampler;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\Sampler\ParentBased;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\SpanProcessor\BatchSpanProcessor;
+use OPA\VendorPrefixed\OpenTelemetry\SDK\Trace\TracerProvider;
+use OPA\VendorPrefixed\OpenTelemetry\SemConv\ResourceAttributes;
 
 /**
  * Bootstrap Class
@@ -85,14 +85,14 @@ class Bootstrap {
 	/**
 	 * Root span for the HTTP request.
 	 *
-	 * @var \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface|null
+	 * @var \OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface|null
 	 */
 	private $root_span = null;
 
 	/**
 	 * Root scope for context activation.
 	 *
-	 * @var \OPA\Vendor_Prefixed\OpenTelemetry\Context\ScopeInterface|null
+	 * @var \OPA\VendorPrefixed\OpenTelemetry\Context\ScopeInterface|null
 	 */
 	private $root_scope = null;
 
@@ -151,7 +151,7 @@ class Bootstrap {
 	 */
 	public function initialize() {
 		// Check if OpenTelemetry classes are available.
-		if ( ! class_exists( 'OPA\Vendor_Prefixed\OpenTelemetry\API\Globals' ) ) {
+		if ( ! class_exists( 'OPA\VendorPrefixed\OpenTelemetry\API\Globals' ) ) {
 			return false;
 		}
 
@@ -173,7 +173,7 @@ class Bootstrap {
 
 			// Register tracer provider globally.
 			Globals::registerInitializer(
-				function( $configurator ) {
+				function ( $configurator ) {
 					return $configurator->withTracerProvider( $this->tracer_provider );
 				}
 			);
@@ -186,7 +186,7 @@ class Bootstrap {
 
 				// Register logger provider globally.
 				Globals::registerInitializer(
-					function( $configurator ) {
+					function ( $configurator ) {
 						return $configurator->withLoggerProvider( $this->logger_provider );
 					}
 				);
@@ -279,6 +279,7 @@ class Bootstrap {
 		// WP-CLI cron command execution.
 		if ( defined( 'WP_CLI' ) && WP_CLI ) {
 			if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
+				// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string; WordPress may not be loaded yet.
 				$args = implode( ' ', $_SERVER['argv'] );
 				if ( strpos( $args, 'cron' ) !== false ) {
 					return true;
@@ -320,7 +321,7 @@ class Bootstrap {
 	private function create_span_processor( SpanExporter $exporter ) {
 		return new BatchSpanProcessor(
 			$exporter,
-			\OPA\Vendor_Prefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
+			\OPA\VendorPrefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
 			2048, // maxQueueSize.
 			100,  // scheduledDelayMillis - flush every 100ms for faster export.
 			2000, // exportTimeoutMillis.
@@ -331,7 +332,7 @@ class Bootstrap {
 	/**
 	 * Create tracer provider.
 	 *
-	 * @param ResourceInfo        $resource Resource info.
+	 * @param ResourceInfo       $resource Resource info.
 	 * @param BatchSpanProcessor $processor Span processor.
 	 * @return TracerProvider
 	 */
@@ -376,7 +377,7 @@ class Bootstrap {
 	private function create_log_processor( LogsExporter $exporter ) {
 		return new BatchLogRecordProcessor(
 			$exporter,
-			\OPA\Vendor_Prefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
+			\OPA\VendorPrefixed\OpenTelemetry\SDK\Common\Time\ClockFactory::getDefault(),
 			2048, // maxQueueSize.
 			100,  // scheduledDelayMillis - flush every 100ms for faster export.
 			2000, // exportTimeoutMillis.
@@ -387,7 +388,7 @@ class Bootstrap {
 	/**
 	 * Create logger provider.
 	 *
-	 * @param ResourceInfo             $resource Resource info.
+	 * @param ResourceInfo            $resource Resource info.
 	 * @param BatchLogRecordProcessor $processor Log processor.
 	 * @return LoggerProviderInterface
 	 */
@@ -411,21 +412,22 @@ class Bootstrap {
 		}
 
 		try {
-			$tracer = $this->tracer_provider->getTracer( 'wordpress-http', '1.0.0' );
+			$tracer = $this->tracer_provider->getTracer( 'wordpress-http', OPA_VERSION );
 
-			$request_method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
-			$request_uri    = $_SERVER['REQUEST_URI'] ?? '/';
+			$request_method = $this->get_server_string( 'REQUEST_METHOD', 'GET' );
+			$request_uri    = $this->get_server_string( 'REQUEST_URI', '/' );
 
 			// Extract incoming trace context from nginx (W3C Trace Context).
 			$parent_context = Context::getCurrent();
 			if ( ! empty( $_SERVER['HTTP_TRACEPARENT'] ) ) {
 				// Use TraceContextPropagator to extract parent context.
-				$propagator = \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\Propagation\TraceContextPropagator::getInstance();
-				$carrier    = array(
-					'traceparent' => $_SERVER['HTTP_TRACEPARENT'],
+				$propagator = \OPA\VendorPrefixed\OpenTelemetry\API\Trace\Propagation\TraceContextPropagator::getInstance();
+				// The propagator validates both headers and discards malformed values; WordPress is not loaded yet.
+				$carrier = array(
+					'traceparent' => $_SERVER['HTTP_TRACEPARENT'], // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- See above.
 				);
 				if ( ! empty( $_SERVER['HTTP_TRACESTATE'] ) ) {
-					$carrier['tracestate'] = $_SERVER['HTTP_TRACESTATE'];
+					$carrier['tracestate'] = $_SERVER['HTTP_TRACESTATE']; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- See above.
 				}
 				$parent_context = $propagator->extract( $carrier );
 			}
@@ -447,7 +449,7 @@ class Bootstrap {
 					'http.method' => $request_method,
 					'http.url'    => $this->get_request_url(),
 					'http.target' => $request_uri,
-					'http.host'   => $_SERVER['HTTP_HOST'] ?? 'unknown',
+					'http.host'   => $this->get_server_string( 'HTTP_HOST', 'unknown' ),
 				)
 			);
 
@@ -463,10 +465,36 @@ class Bootstrap {
 	 */
 	private function get_request_url() {
 		$protocol = ( isset( $_SERVER['HTTPS'] ) && 'on' === $_SERVER['HTTPS'] ) ? 'https' : 'http';
-		$host     = $_SERVER['HTTP_HOST'] ?? 'unknown';
-		$uri      = $_SERVER['REQUEST_URI'] ?? '/';
+		$host     = $this->get_server_string( 'HTTP_HOST', 'unknown' );
+		$uri      = $this->get_server_string( 'REQUEST_URI', '/' );
 
 		return $protocol . '://' . $host . $uri;
+	}
+
+	/**
+	 * Get a request value from `$_SERVER` as a valid UTF-8 string.
+	 *
+	 * The root span is created before WordPress loads, so WordPress sanitizing functions
+	 * are not available. The value is only used as telemetry (span name and attributes),
+	 * never as output. Invalid UTF-8 is replaced because a span containing it cannot be
+	 * exported, which would drop the trace of the whole request.
+	 *
+	 * @param string $key           Key in `$_SERVER`.
+	 * @param string $default_value Value to return when the key is not set.
+	 * @return string
+	 */
+	private function get_server_string( $key, $default_value ) {
+		if ( ! isset( $_SERVER[ $key ] ) || ! is_string( $_SERVER[ $key ] ) ) {
+			return $default_value;
+		}
+
+		$value = $_SERVER[ $key ]; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Made valid UTF-8 below; see the method description.
+
+		if ( function_exists( 'mb_scrub' ) ) {
+			return mb_scrub( $value, 'UTF-8' );
+		}
+
+		return (string) preg_replace( '/[^\x20-\x7E]/', '?', $value );
 	}
 
 	/**
@@ -546,7 +574,6 @@ class Bootstrap {
 			if ( $this->logger_provider ) {
 				@$this->logger_provider->shutdown();
 			}
-
 		} catch ( \Exception $e ) {
 			// Silently fail - shutdown errors are not critical.
 		}
@@ -614,9 +641,9 @@ class Bootstrap {
 	 *
 	 * @param string $name Tracer name.
 	 * @param string $version Tracer version.
-	 * @return \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\TracerInterface|null
+	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\TracerInterface|null
 	 */
-	public function get_tracer( $name = 'wordpress', $version = '1.0.0' ) {
+	public function get_tracer( $name = 'WordPress', $version = OPA_VERSION ) {
 		if ( ! $this->tracer_provider ) {
 			return null;
 		}
@@ -627,7 +654,7 @@ class Bootstrap {
 	/**
 	 * Get root span.
 	 *
-	 * @return \OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanInterface|null
+	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanInterface|null
 	 */
 	public function get_root_span() {
 		return $this->root_span;
@@ -709,15 +736,15 @@ class Bootstrap {
 	 */
 	private function get_error_type_name( $errno ) {
 		$types = array(
-			E_ERROR           => 'Error',
-			E_WARNING         => 'Warning',
-			E_NOTICE          => 'Notice',
-			E_USER_ERROR      => 'User Error',
-			E_USER_WARNING    => 'User Warning',
-			E_USER_NOTICE     => 'User Notice',
+			E_ERROR             => 'Error',
+			E_WARNING           => 'Warning',
+			E_NOTICE            => 'Notice',
+			E_USER_ERROR        => 'User Error',
+			E_USER_WARNING      => 'User Warning',
+			E_USER_NOTICE       => 'User Notice',
 			E_RECOVERABLE_ERROR => 'Recoverable Error',
-			E_DEPRECATED      => 'Deprecated',
-			E_USER_DEPRECATED => 'User Deprecated',
+			E_DEPRECATED        => 'Deprecated',
+			E_USER_DEPRECATED   => 'User Deprecated',
 		);
 
 		return $types[ $errno ] ?? 'Unknown Error';
@@ -739,7 +766,7 @@ class Bootstrap {
 		}
 
 		// Only inject for same-site requests to avoid leaking trace IDs externally.
-		$site_host = parse_url( home_url(), PHP_URL_HOST );
+		$site_host    = parse_url( home_url(), PHP_URL_HOST );
 		$request_host = parse_url( $url, PHP_URL_HOST );
 
 		if ( $site_host !== $request_host ) {
@@ -828,11 +855,13 @@ class Bootstrap {
 		}
 
 		// Check if script is admin-ajax.php.
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string; may run before WordPress loads.
 		if ( isset( $_SERVER['SCRIPT_FILENAME'] ) && false !== strpos( $_SERVER['SCRIPT_FILENAME'], 'admin-ajax.php' ) ) {
 			return true;
 		}
 
 		// Check for XMLHttpRequest header (standard AJAX indicator).
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only compared against a fixed string; may run before WordPress loads.
 		if ( ! empty( $_SERVER['HTTP_X_REQUESTED_WITH'] ) && 'xmlhttprequest' === strtolower( $_SERVER['HTTP_X_REQUESTED_WITH'] ) ) {
 			return true;
 		}

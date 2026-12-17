@@ -36,7 +36,7 @@ Feature requests are welcome! Please [open an issue](https://github.com/10up/ote
 ### Prerequisites
 
 - WordPress 6.0+
-- PHP 8.0+
+- PHP 8.2+
 - Composer
 - OpenTelemetry PHP extension (optional but recommended)
 - A running OTLP collector (SigNoz, Jaeger, etc.)
@@ -77,7 +77,7 @@ Feature requests are welcome! Please [open an issue](https://github.com/10up/ote
 ## Coding Standards
 
 - Follow [WordPress Coding Standards](https://developer.wordpress.org/coding-standards/)
-- Use PHP 8.0+ features where appropriate
+- Use PHP 8.2+ features where appropriate
 - Add PHPDoc blocks for all classes and methods
 - Keep functions focused and single-purpose
 - Use meaningful variable and function names
@@ -89,10 +89,42 @@ Feature requests are welcome! Please [open an issue](https://github.com/10up/ote
 composer run lint
 
 # Auto-fix issues
-composer run lint:fix
+composer run lint-fix
 ```
 
 ## Testing
+
+### End-to-End Tests
+
+The end-to-end tests run a real WordPress site with the plugin installed as described in the README, and a real OpenTelemetry Collector that writes everything it receives to a file. [Playwright](https://playwright.dev/) makes the requests and then checks the traces and logs that reached the collector. No tracing backend is needed.
+
+Requirements: Docker, Node.js (see `.nvmrc`), and a built plugin (`composer install`).
+
+```bash
+npm ci
+npx playwright install chromium
+
+# Start WordPress (http://localhost:8889, admin / password) and the collector.
+npm run env:start
+
+# Run the tests.
+npm run playwright:test
+
+# Stop everything.
+npm run env:stop
+```
+
+To run the site on another PHP version, create a `.wp-env.override.json` file with, for example, `{ "phpVersion": "8.5" }`, and run `npx wp-env start --update && npm run e2e:setup`.
+
+After switching to a branch that does not have the `tests/e2e` directory and back, restart the environment (`npm run env:stop && npm run env:start`): the plugin is mounted on a directory inside it.
+
+Useful to know when writing tests:
+
+- The collector's output is `tests/e2e/collector/output/telemetry.jsonl`, one OTLP export per line. `tests/e2e/specs/utils.ts` has helpers to read it.
+- `tests/e2e/wordpress-files/mu-plugins/opa-e2e-helpers.php` triggers specific behavior (a warning, a slow hook, a log record) when a URL has `?opa_e2e=<scenario>`.
+- The last step of every run fails if `wp-content/debug.log` has an entry the tests did not cause on purpose.
+- The OpenTelemetry PHP extension is optional, so the suite runs in two modes. By default the tests site does not have it. To test the spans it provides (database queries, file reads, outgoing HTTP requests), set `OPA_E2E_EXTENSION=1` for both the setup and the run: `OPA_E2E_EXTENSION=1 npm run e2e:setup && OPA_E2E_EXTENSION=1 npm run playwright:test`. Run `npm run e2e:setup` without the variable to remove it again. CI runs both modes on every PHP version.
+- `wp-env start` recreates the WordPress container when the configuration changes, which removes the extension; run the setup again afterwards.
 
 ### Built-in Test Suite
 
@@ -156,17 +188,45 @@ All submissions require review. We look for:
 - **Maintainability** - Is the code clear and well-documented?
 - **Standards compliance** - Does it follow WordPress and PHP best practices?
 
-## Release Process
+## Workflow
 
-Releases are managed by 10up maintainers:
+The `develop` branch is the development branch, which means it contains the next version to be released. `trunk` contains the latest released version. Always work on the `develop` branch and open pull requests against `develop`. Every pull request and issue goes in the milestone of the version it ships in.
 
-1. Version bump in `otelpress-agent.php` and `composer.json`
-2. Update `CHANGELOG.md` with release notes
-3. Update `CREDITS.md` with contributors
-4. Create release branch from `develop`
-5. Merge to `trunk` after testing
-6. Tag release with version number
-7. Publish release notes on GitHub
+Neither branch contains the bundled dependencies (`vendor-prefixed/`). They only exist in the version tags, which the [Build and Tag](https://github.com/10up/otelpress-agent/actions/workflows/build-and-tag.yml) action creates when `trunk` receives a push.
+
+## Release instructions
+
+Open a [new blank issue](https://github.com/10up/otelpress-agent/issues/new) with `[Release] X.Y.Z`, then copy and paste the following items, replacing version numbers and links to the milestone.
+
+- [ ] 1. Branch: Starting from `develop`, cut a release branch named `release/X.Y.Z` for your changes.
+- [ ] 2. Version bump: Bump the version number in `otelpress-agent.php` (both the plugin "Version:" property and the `OPA_VERSION` constant), `otelpress-agent-loader.php` (the "Version:" property), `includes/classes/Bootstrap.php` (the `OPA_VERSION` constant), and the download commands in the "Installation" section of `README.md`, if they do not already reflect the version being released. Run `composer check-versions`: it fails if the version strings differ, and prints the version otherwise.
+- [ ] 3. Changelog: Add/update the changelog in `CHANGELOG.md`, ensuring to link the [X.Y.Z] release reference in the footer of `CHANGELOG.md` (e.g., https://github.com/10up/otelpress-agent/compare/X.Y.Z-1...X.Y.Z).
+- [ ] 4. Props: Update `CREDITS.md` file with any new contributors, confirm maintainers are accurate.
+- [ ] 5. Readme updates: Make any other changes to `README.md` as necessary.
+- [ ] 6. Security policy: Update the "Supported Versions" table in `SECURITY.md`, and add any advisory published with this release to its "Known Vulnerabilities" table.
+- [ ] 7. New files: Check to be sure any new files/paths that are unnecessary in the production version are included in `.gitattributes`.
+- [ ] 8. Release date: Double check the release date in `CHANGELOG.md`.
+- [ ] 9. Merge: Merge the release branch/PR into `develop`, then make a non-fast-forward merge from `develop` into `trunk` (`git checkout trunk && git merge --no-ff develop`). `trunk` contains the stable development version.
+- [ ] 10. Test: While still on the `trunk` branch, test for functionality locally: run `composer install --no-dev`, `composer test:smoke`, and the end-to-end tests.
+- [ ] 11. Push: Push your `trunk` branch to GitHub (e.g. `git push origin trunk`).
+- [ ] 12. [Check the _Build and Tag_ action](https://github.com/10up/otelpress-agent/actions/workflows/build-and-tag.yml): a new tag named with the version number should've been created. It should contain the `vendor-prefixed` directory.
+- [ ] 13. Release: Create a [new release](https://github.com/10up/otelpress-agent/releases/new):
+   * **Tag**: The tag created in the previous step
+   * **Release title**: `Version X.Y.Z`
+   * **Description**: Release changelog from `CHANGELOG.md` + `See: https://github.com/10up/otelpress-agent/milestone/#?closed=1`
+- [ ] 14. [Check the _Release Zip_ action](https://github.com/10up/otelpress-agent/actions/workflows/release-zip.yml): the release should have an `otelpress-agent.zip` file attached. Run the commands of the "Installation" section of `README.md` on a test site to confirm that they work with it.
+- [ ] 15. Close milestone: Edit the [milestone](https://github.com/10up/otelpress-agent/milestone/#) with release date (in the `Due date (optional)` field) and link to GitHub release (in the `Description` field), then close the milestone.
+- [ ] 16. Punt incomplete items: If any open issues or PRs which were milestoned for `X.Y.Z` do not make it into the release, update their milestone to `X.Y.Z+1`, `X.Y+1.0`, `X+1.0.0` or `Future Release`.
+
+## Hotfix release instructions
+
+There may be cases where we have an urgent/important fix that ideally gets into a release quickly without any other changes (e.g., a "hotfix"), so as to reduce (1) the amount of testing needed before being confident in the release and (2) the chance of unintended side effects from the other changes already merged into `develop`. In those cases, the normal release instructions above will not suffice, as they would release everything merged into `develop`. The following are the recommended steps to take.
+
+1. Branch: Starting from `trunk`, cut a hotfix release branch named `hotfix/X.Y.Z` for your hotfix change(s).
+1. Follow items 2 to 8 of the release instructions above (version bump, changelog, props, readme updates, security policy, new files, and release date).
+1. Merge: Merge the hotfix branch/PR into `trunk`.
+1. Follow items 10 to 16 of the release instructions above (test, push, check the actions, release, close the milestone, and punt incomplete items).
+1. Merge `trunk` back into `develop`, so the next release contains the hotfix.
 
 ## Questions?
 

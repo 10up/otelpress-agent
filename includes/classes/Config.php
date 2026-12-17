@@ -19,6 +19,21 @@ namespace OPA;
 class Config {
 
 	/**
+	 * Format version of the debug cookie.
+	 *
+	 * @var int
+	 */
+	const DEBUG_COOKIE_VERSION = 2;
+
+	/**
+	 * How long a debug cookie is accepted, in seconds.
+	 *
+	 * @var int
+	 */
+	const DEBUG_COOKIE_LIFETIME = 86400;
+
+
+	/**
 	 * Feature flags cache.
 	 *
 	 * @var array
@@ -40,26 +55,26 @@ class Config {
 	 */
 	private static $defaults = array(
 		// Core OpenTelemetry settings.
-		'service_name'                => 'wordpress-site',
-		'cron_service_name'           => 'wordpress-cron',
-		'endpoint'                    => 'http://localhost:4318',
-		'attribute_prefix'            => 'opa.',
+		'service_name'                 => 'wordpress-site',
+		'cron_service_name'            => 'wordpress-cron',
+		'endpoint'                     => 'http://localhost:4318',
+		'attribute_prefix'             => 'opa.',
 		// Thresholds (in milliseconds).
-		'slow_query_threshold'        => 200,
-		'slow_io_threshold'           => 100,
-		'slow_http_threshold'         => 1000,
-		'slow_dir_threshold'          => 200,
+		'slow_query_threshold'         => 200,
+		'slow_io_threshold'            => 100,
+		'slow_http_threshold'          => 1000,
+		'slow_dir_threshold'           => 200,
 		'slow_serialization_threshold' => 200,
-		'slow_exec_threshold'         => 500,
-		'slow_hook_threshold'         => 100,
-		'slow_cron_threshold'         => 1000,
+		'slow_exec_threshold'          => 500,
+		'slow_hook_threshold'          => 100,
+		'slow_cron_threshold'          => 1000,
 		// Hook tracing configuration.
 		// Note: When trace_all_slow_hooks is enabled, all deprecation error triggers are suppressed
 		// (functions, hooks, arguments, files) to prevent E_USER_DEPRECATED errors from cluttering logs.
-		'trace_all_slow_hooks'        => true,
-		'max_hook_spans'              => 10,
+		'trace_all_slow_hooks'         => true,
+		'max_hook_spans'               => 10,
 		// Cron tracing configuration.
-		'max_cron_spans'              => 50,
+		'max_cron_spans'               => 50,
 	);
 
 	/**
@@ -70,26 +85,26 @@ class Config {
 	 */
 	private static $feature_defaults = array(
 		// Enabled by default - essential for performance observability.
-		'transaction_naming'          => true,
-		'error_tracking'              => true,
-		'hook_tracing'                => false,
-		'cron_tracking'               => true,
-		'low_level_instrumentation'   => true,
-		'obfuscate_queries'           => true,
-		'propagate_trace_context'     => true,
+		'transaction_naming'        => true,
+		'error_tracking'            => true,
+		'cron_tracking'             => true,
+		'low_level_instrumentation' => true,
+		'obfuscate_queries'         => true,
+		'propagate_trace_context'   => true,
 		// Disabled by default - not critical for performance tracking.
-		'template_tracking'           => false,
-		'content_context'             => false,
-		'user_context'                => false,
-		'log_export'                  => false,
-		'capture_backtraces'          => false,
-		'detailed_stats'              => false,
-		'expose_trace_context_js'     => false,
-		'show_admin_bar_indicator'    => false,
+		'hook_tracing'              => false,
+		'template_tracking'         => false,
+		'content_context'           => false,
+		'user_context'              => false,
+		'log_export'                => false,
+		'capture_backtraces'        => false,
+		'detailed_stats'            => false,
+		'expose_trace_context_js'   => false,
+		'show_admin_bar_indicator'  => false,
 		// PII tracking (disabled by default).
-		'track_username'              => false,
-		'track_post_title'            => false,
-		'track_author_name'           => false,
+		'track_username'            => false,
+		'track_post_title'          => false,
+		'track_author_name'         => false,
 	);
 
 	/**
@@ -118,28 +133,28 @@ class Config {
 
 		// Feature flags - minimal overhead for performance observability.
 		// Essential features for identifying slow pages/queries/functions.
-		$this->features['transaction_naming']   = $this->get_constant( 'WP_OTEL_ENABLE_TRANSACTION_NAMING', self::$feature_defaults['transaction_naming'] );
-		$this->features['error_tracking']       = $this->get_constant( 'WP_OTEL_ENABLE_ERROR_TRACKING', self::$feature_defaults['error_tracking'] );
-		$this->features['hook_tracing']         = $this->get_constant( 'WP_OTEL_ENABLE_HOOK_TRACING', self::$feature_defaults['hook_tracing'] );
-		$this->features['cron_tracking']        = $this->get_constant( 'WP_OTEL_ENABLE_CRON_TRACKING', self::$feature_defaults['cron_tracking'] );
+		$this->features['transaction_naming']        = $this->get_constant( 'WP_OTEL_ENABLE_TRANSACTION_NAMING', self::$feature_defaults['transaction_naming'] );
+		$this->features['error_tracking']            = $this->get_constant( 'WP_OTEL_ENABLE_ERROR_TRACKING', self::$feature_defaults['error_tracking'] );
+		$this->features['cron_tracking']             = $this->get_constant( 'WP_OTEL_ENABLE_CRON_TRACKING', self::$feature_defaults['cron_tracking'] );
 		$this->features['low_level_instrumentation'] = $this->get_constant( 'WP_OTEL_ENABLE_LOW_LEVEL_INSTRUMENTATION', self::$feature_defaults['low_level_instrumentation'] );
-		$this->features['obfuscate_queries']    = $this->get_constant( 'WP_OTEL_OBFUSCATE_QUERIES', self::$feature_defaults['obfuscate_queries'] );
-		$this->features['propagate_trace_context'] = $this->get_constant( 'WP_OTEL_PROPAGATE_TRACE_CONTEXT', self::$feature_defaults['propagate_trace_context'] );
+		$this->features['obfuscate_queries']         = $this->get_constant( 'WP_OTEL_OBFUSCATE_QUERIES', self::$feature_defaults['obfuscate_queries'] );
+		$this->features['propagate_trace_context']   = $this->get_constant( 'WP_OTEL_PROPAGATE_TRACE_CONTEXT', self::$feature_defaults['propagate_trace_context'] );
 
 		// Disabled by default - not critical for performance tracking.
-		$this->features['template_tracking']    = $this->get_constant( 'WP_OTEL_ENABLE_TEMPLATE_TRACKING', self::$feature_defaults['template_tracking'] );
-		$this->features['content_context']      = $this->get_constant( 'WP_OTEL_ENABLE_CONTENT_CONTEXT', self::$feature_defaults['content_context'] );
-		$this->features['user_context']         = $this->get_constant( 'WP_OTEL_ENABLE_USER_CONTEXT', self::$feature_defaults['user_context'] );
-		$this->features['log_export']           = $this->get_constant( 'WP_OTEL_ENABLE_LOG_EXPORT', self::$feature_defaults['log_export'] );
-		$this->features['capture_backtraces']   = $this->get_constant( 'WP_OTEL_CAPTURE_BACKTRACES', self::$feature_defaults['capture_backtraces'] );
-		$this->features['detailed_stats']       = $this->get_constant( 'WP_OTEL_DETAILED_STATS', self::$feature_defaults['detailed_stats'] );
-		$this->features['expose_trace_context_js'] = $this->get_constant( 'WP_OTEL_EXPOSE_TRACE_CONTEXT_JS', self::$feature_defaults['expose_trace_context_js'] );
+		$this->features['hook_tracing']             = $this->get_constant( 'WP_OTEL_ENABLE_HOOK_TRACING', self::$feature_defaults['hook_tracing'] );
+		$this->features['template_tracking']        = $this->get_constant( 'WP_OTEL_ENABLE_TEMPLATE_TRACKING', self::$feature_defaults['template_tracking'] );
+		$this->features['content_context']          = $this->get_constant( 'WP_OTEL_ENABLE_CONTENT_CONTEXT', self::$feature_defaults['content_context'] );
+		$this->features['user_context']             = $this->get_constant( 'WP_OTEL_ENABLE_USER_CONTEXT', self::$feature_defaults['user_context'] );
+		$this->features['log_export']               = $this->get_constant( 'WP_OTEL_ENABLE_LOG_EXPORT', self::$feature_defaults['log_export'] );
+		$this->features['capture_backtraces']       = $this->get_constant( 'WP_OTEL_CAPTURE_BACKTRACES', self::$feature_defaults['capture_backtraces'] );
+		$this->features['detailed_stats']           = $this->get_constant( 'WP_OTEL_DETAILED_STATS', self::$feature_defaults['detailed_stats'] );
+		$this->features['expose_trace_context_js']  = $this->get_constant( 'WP_OTEL_EXPOSE_TRACE_CONTEXT_JS', self::$feature_defaults['expose_trace_context_js'] );
 		$this->features['show_admin_bar_indicator'] = $this->get_constant( 'WP_OTEL_SHOW_ADMIN_BAR_INDICATOR', self::$feature_defaults['show_admin_bar_indicator'] );
 
 		// PII tracking (disabled by default).
-		$this->features['track_username']       = $this->get_constant( 'WP_OTEL_TRACK_USERNAME', self::$feature_defaults['track_username'] );
-		$this->features['track_post_title']     = $this->get_constant( 'WP_OTEL_TRACK_POST_TITLE', self::$feature_defaults['track_post_title'] );
-		$this->features['track_author_name']    = $this->get_constant( 'WP_OTEL_TRACK_AUTHOR_NAME', self::$feature_defaults['track_author_name'] );
+		$this->features['track_username']    = $this->get_constant( 'WP_OTEL_TRACK_USERNAME', self::$feature_defaults['track_username'] );
+		$this->features['track_post_title']  = $this->get_constant( 'WP_OTEL_TRACK_POST_TITLE', self::$feature_defaults['track_post_title'] );
+		$this->features['track_author_name'] = $this->get_constant( 'WP_OTEL_TRACK_AUTHOR_NAME', self::$feature_defaults['track_author_name'] );
 
 		// Thresholds (in seconds) - higher values to reduce overhead.
 		// Only create spans for operations that are meaningfully slow.
@@ -153,12 +168,12 @@ class Config {
 		$this->config['slow_cron_threshold']          = $this->get_constant( 'WP_OTEL_SLOW_CRON_THRESHOLD', self::$defaults['slow_cron_threshold'] );
 
 		// Hook tracing configuration - auto-trace slow hooks, limit spans per request.
-		$this->config['trace_all_slow_hooks']         = $this->get_constant( 'WP_OTEL_TRACE_ALL_SLOW_HOOKS', self::$defaults['trace_all_slow_hooks'] );
-		$this->config['max_hook_spans']               = $this->get_constant( 'WP_OTEL_MAX_HOOK_SPANS', self::$defaults['max_hook_spans'] );
-		$this->config['traced_hooks']                 = $this->get_traced_hooks();
+		$this->config['trace_all_slow_hooks'] = $this->get_constant( 'WP_OTEL_TRACE_ALL_SLOW_HOOKS', self::$defaults['trace_all_slow_hooks'] );
+		$this->config['max_hook_spans']       = $this->get_constant( 'WP_OTEL_MAX_HOOK_SPANS', self::$defaults['max_hook_spans'] );
+		$this->config['traced_hooks']         = $this->get_traced_hooks();
 
 		// Cron tracing configuration - auto-trace slow cron tasks, limit spans per request.
-		$this->config['max_cron_spans']               = $this->get_constant( 'WP_OTEL_MAX_CRON_SPANS', self::$defaults['max_cron_spans'] );
+		$this->config['max_cron_spans'] = $this->get_constant( 'WP_OTEL_MAX_CRON_SPANS', self::$defaults['max_cron_spans'] );
 
 		// Apply debug cookie overrides if present.
 		// This allows admins to temporarily override configuration for debugging.
@@ -479,68 +494,116 @@ class Config {
 	}
 
 	/**
-	 * Get debug cookie app key for validation.
+	 * Get the key used to sign debug cookies.
 	 *
-	 * Uses AUTH_KEY constant or fallback to prevent cookie abuse.
+	 * Derived from the site's authentication key and salt, which wp-config.php defines
+	 * before the agent is loaded.
 	 *
-	 * @return string App key for cookie validation.
+	 * @return string Signing key, or an empty string when the site has no key and salt.
 	 */
-	public function get_debug_app_key() {
-		if ( defined( 'AUTH_KEY' ) && ! empty( AUTH_KEY ) ) {
-			return md5( substr( AUTH_KEY, 1, 16 ) );
+	private function get_debug_cookie_signing_key() {
+		if ( ! defined( 'AUTH_KEY' ) || ! defined( 'AUTH_SALT' ) ) {
+			return '';
 		}
 
-		// Fallback if AUTH_KEY not defined (should never happen in production).
-		return md5( 'otelpress-debug-fallback-key' );
+		$auth_key  = (string) constant( 'AUTH_KEY' );
+		$auth_salt = (string) constant( 'AUTH_SALT' );
+
+		if ( '' === $auth_key || '' === $auth_salt ) {
+			return '';
+		}
+
+		return hash_hmac( 'sha256', 'otelpress-agent-debug-cookie', $auth_key . $auth_salt );
+	}
+
+	/**
+	 * Create the value of a debug cookie for a configuration.
+	 *
+	 * The value is the encoded payload (configuration and creation time) followed by a
+	 * signature, separated by a dot.
+	 *
+	 * @param array $config Configuration overrides to store in the cookie.
+	 * @return string Cookie value, or an empty string when debug cookies are not available.
+	 */
+	public function create_debug_cookie_value( array $config ) {
+		$key = $this->get_debug_cookie_signing_key();
+
+		if ( '' === $key ) {
+			return '';
+		}
+
+		$json = json_encode( // phpcs:ignore WordPress.WP.AlternativeFunctions.json_encode_json_encode -- This class is also loaded before WordPress.
+			array(
+				'version'   => self::DEBUG_COOKIE_VERSION,
+				'timestamp' => time(),
+				'config'    => $config,
+			)
+		);
+
+		if ( false === $json ) {
+			return '';
+		}
+
+		// URL-safe base64, so the value survives being stored in and read back from a cookie.
+		$payload = rtrim( strtr( base64_encode( $json ), '+/', '-_' ), '=' ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_encode -- Encoding for transport.
+
+		return $payload . '.' . hash_hmac( 'sha256', $payload, $key );
 	}
 
 	/**
 	 * Get debug cookie configuration if valid.
 	 *
-	 * Validates cookie structure, app_key, and timestamp.
+	 * Validates the cookie signature, structure, and age.
 	 * NO capability check - cookie works for any user once set by admin.
 	 *
 	 * @return array|null Configuration array or null if invalid/not present.
 	 */
 	public function get_debug_cookie_config() {
-		if ( empty( $_COOKIE['otel_debug_cookie'] ) ) {
+		if ( empty( $_COOKIE['otel_debug_cookie'] ) || ! is_string( $_COOKIE['otel_debug_cookie'] ) ) {
 			return null;
 		}
 
-		try {
-			// Decode base64 JSON.
-			$decoded = base64_decode( $_COOKIE['otel_debug_cookie'], true );
-			if ( false === $decoded ) {
-				return null;
-			}
+		$key = $this->get_debug_cookie_signing_key();
 
-			$data = json_decode( $decoded, true );
-			if ( json_last_error() !== JSON_ERROR_NONE || ! is_array( $data ) ) {
-				return null;
-			}
-
-			// Validate structure.
-			if ( empty( $data['version'] ) || empty( $data['app_key'] ) || empty( $data['timestamp'] ) || empty( $data['config'] ) ) {
-				return null;
-			}
-
-			// Validate app key.
-			if ( $data['app_key'] !== $this->get_debug_app_key() ) {
-				return null;
-			}
-
-			// Validate timestamp (24 hour expiry).
-			$age = time() - $data['timestamp'];
-			if ( $age < 0 || $age > 86400 ) {
-				return null;
-			}
-
-			// Return config data.
-			return $data['config'];
-
-		} catch ( \Exception $e ) {
+		if ( '' === $key ) {
 			return null;
 		}
+
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Verified against its signature below; this runs before WordPress loads.
+		$parts = explode( '.', $_COOKIE['otel_debug_cookie'] );
+
+		if ( 2 !== count( $parts ) ) {
+			return null;
+		}
+
+		list( $payload, $signature ) = $parts;
+
+		if ( ! hash_equals( hash_hmac( 'sha256', $payload, $key ), $signature ) ) {
+			return null;
+		}
+
+		$decoded = base64_decode( strtr( $payload, '-_', '+/' ), true ); // phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.obfuscation_base64_decode -- Decoding the signed payload.
+		if ( false === $decoded ) {
+			return null;
+		}
+
+		$data = json_decode( $decoded, true );
+		if ( ! is_array( $data ) ) {
+			return null;
+		}
+
+		// Validate structure.
+		if ( ! isset( $data['version'], $data['timestamp'], $data['config'] ) || self::DEBUG_COOKIE_VERSION !== $data['version'] || ! is_int( $data['timestamp'] ) || ! is_array( $data['config'] ) || empty( $data['config'] ) ) {
+			return null;
+		}
+
+		// Validate age.
+		$age = time() - $data['timestamp'];
+		if ( $age < 0 || $age > self::DEBUG_COOKIE_LIFETIME ) {
+			return null;
+		}
+
+		return $data['config'];
 	}
 
 	/**

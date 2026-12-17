@@ -3,9 +3,9 @@
  * Plugin Name: OtelPress Agent
  * Plugin URI: https://github.com/10up/otelpress-agent
  * Description: OpenTelemetry instrumentation agent for WordPress. Works with any OTLP-compatible collector (SigNoz, Jaeger, Tempo, etc.). Tracks requests, templates, errors, and performance metrics.
- * Version: 1.0.0
+ * Version: 1.0.2
  * Requires at least: 6.0
- * Requires PHP: 8.0
+ * Requires PHP: 8.2
  * Author: 10up
  * Author URI: https://10up.com
  * License: GPL v2 or later
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Define plugin constants.
 if ( ! defined( 'OPA_VERSION' ) ) {
-	define( 'OPA_VERSION', '1.0.0' );
+	define( 'OPA_VERSION', '1.0.2' );
 }
 define( 'OPA_PLUGIN_DIR', __DIR__ );
 define( 'OPA_PLUGIN_FILE', __FILE__ );
@@ -39,7 +39,7 @@ if ( file_exists( __DIR__ . '/vendor-prefixed/autoload.php' ) ) {
 	// Show admin notice if composer dependencies are missing.
 	add_action(
 		'admin_notices',
-		function() {
+		function () {
 			?>
 			<div class="notice notice-error">
 				<p>
@@ -261,10 +261,8 @@ class Plugin {
 		// Low-level instrumentation (enabled by default, but backtrace disabled).
 		// Only register if early instrumentation wasn't already registered from wp-config.php.
 		if ( $this->config->is_enabled( 'low_level_instrumentation' ) ) {
-			// Check if early instrumentation was registered.
-			if ( $this->bootstrap->has_early_instrumentation() ) {
-				// Early instrumentation already registered - skip late instrumentation.
-			} else {
+			// Skip when early instrumentation was already registered from wp-config.php.
+			if ( ! $this->bootstrap->has_early_instrumentation() ) {
 				// Fallback: register late instrumentation (for users not using bootstrap in wp-config.php).
 				if ( defined( 'WP_DEBUG' ) && WP_DEBUG ) {
 					error_log( 'OPA: Registering late low-level instrumentation hooks (fallback mode)' );

@@ -11,8 +11,8 @@
 namespace OPA\Services;
 
 use OPA\Config;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 
 /**
  * Hook_Performance_Service Class
@@ -21,6 +21,13 @@ use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
  * Supports both explicit hook tracing and dynamic "trace all slow hooks" mode.
  */
 class HookPerformanceService {
+
+	/**
+	 * Hook fired by the "Slow Hook Execution" test of the built-in test suite.
+	 *
+	 * @var string
+	 */
+	const TEST_HOOK = 'opa_test_slow_hook';
 
 	/**
 	 * Span manager instance.
@@ -100,21 +107,32 @@ class HookPerformanceService {
 	private $wrapping_disabled = false;
 
 	/**
+	 * Wrapped callbacks created by this service, each pointing to the callback it wraps.
+	 *
+	 * Kept here, and not as a marker in the WP_Hook object, because WordPress replaces that
+	 * object when a hook is left without callbacks, which happens while its only one is being wrapped.
+	 *
+	 * @var \WeakMap
+	 */
+	private $wrapped_callbacks;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SpanManager $span_manager Span manager instance.
 	 * @param Config      $config Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, Config $config ) {
-		$this->span_manager = $span_manager;
-		$this->config       = $config;
+		$this->span_manager      = $span_manager;
+		$this->config            = $config;
+		$this->wrapped_callbacks = new \WeakMap();
 
 		// Cache configuration values for performance (avoid repeated lookups in hot path).
-		$threshold_ms = $this->config->get( 'slow_hook_threshold', 100 );
+		$threshold_ms                 = $this->config->get( 'slow_hook_threshold', 100 );
 		$this->slow_hook_threshold_ns = $threshold_ms * 1e6; // Convert ms to nanoseconds.
 		$this->detailed_stats_enabled = $this->config->is_enabled( 'detailed_stats' );
-		$this->trace_all_slow_hooks = $this->config->get( 'trace_all_slow_hooks', false );
-		$this->max_hook_spans       = $this->config->get( 'max_hook_spans', 50 );
+		$this->trace_all_slow_hooks   = $this->config->get( 'trace_all_slow_hooks', false );
+		$this->max_hook_spans         = $this->config->get( 'max_hook_spans', 50 );
 
 		// Suppress deprecation errors when tracing all slow hooks.
 		// This prevents E_USER_DEPRECATED errors from cluttering logs during hook tracing.
@@ -127,6 +145,10 @@ class HookPerformanceService {
 
 		// Get list of major hooks to monitor.
 		$this->traced_hooks = $this->get_traced_hooks();
+
+		// The built-in test suite fires this hook to show what a slow hook looks like. It has to be
+		// timed whatever the list above is; nothing else uses it, so it adds no work to other requests.
+		$this->traced_hooks[] = self::TEST_HOOK;
 
 		// Register timing monitors.
 		$this->register_timing_monitors();
@@ -300,15 +322,15 @@ class HookPerformanceService {
 			foreach ( $hook_obj->callbacks as $priority => $callbacks ) {
 				foreach ( $callbacks as $idx => $callback_data ) {
 					// Skip if already wrapped.
-					if ( isset( $callback_data['_otelpress_wrapped'] ) ) {
+					if ( $callback_data['function'] instanceof \Closure && isset( $this->wrapped_callbacks[ $callback_data['function'] ] ) ) {
 						continue;
 					}
 
 					$to_wrap[] = array(
-						'priority'       => $priority,
-						'callback'       => $callback_data['function'],
-						'accepted_args'  => $callback_data['accepted_args'],
-						'idx'            => $idx,
+						'priority'      => $priority,
+						'callback'      => $callback_data['function'],
+						'accepted_args' => $callback_data['accepted_args'],
+						'idx'           => $idx,
 					);
 				}
 			}
@@ -331,17 +353,8 @@ class HookPerformanceService {
 					$item['accepted_args']
 				);
 
-				// Mark as wrapped (directly in the internal structure).
-				// This is safe now since we've used WordPress APIs.
-				if ( isset( $hook_obj->callbacks[ $item['priority'] ] ) ) {
-					foreach ( $hook_obj->callbacks[ $item['priority'] ] as $idx => $cb ) {
-						if ( $cb['function'] === $wrapped_callback ) {
-							$hook_obj->callbacks[ $item['priority'] ][ $idx ]['_otelpress_wrapped']  = true;
-							$hook_obj->callbacks[ $item['priority'] ][ $idx ]['_otelpress_original'] = $item['callback'];
-							break;
-						}
-					}
-				}
+				// Remember the wrapped version, so the next pass does not wrap it again.
+				$this->wrapped_callbacks[ $wrapped_callback ] = $item['callback'];
 			}
 		}
 	}
@@ -414,7 +427,7 @@ class HookPerformanceService {
 			$start_timestamp = (int) ( ( microtime( true ) - $duration ) * 1e9 );
 
 			// Get current context to ensure span is a child of root span.
-			$current_context = \OPA\Vendor_Prefixed\OpenTelemetry\Context\Context::getCurrent();
+			$current_context = \OPA\VendorPrefixed\OpenTelemetry\Context\Context::getCurrent();
 
 			// Create span with past start timestamp, explicitly setting parent context.
 			$span = $tracer->spanBuilder( 'hook.' . $hook )
@@ -436,20 +449,19 @@ class HookPerformanceService {
 			if ( ! isset( $this->hook_counts[ $hook ] ) ) {
 				$this->hook_counts[ $hook ] = 0;
 			}
-			$this->hook_counts[ $hook ]++;
+			++$this->hook_counts[ $hook ];
 			$span->setAttribute( $prefix . 'hook.execution_count', $this->hook_counts[ $hook ] );
 
 			// End span (it already happened).
 			$span->end();
 
-			$this->hook_span_count++;
+			++$this->hook_span_count;
 
 			// Performance optimization: disable wrapping once max spans is reached.
 			// This prevents unnecessary timing overhead for remaining hooks in the request.
 			if ( $this->hook_span_count >= $this->max_hook_spans ) {
 				$this->wrapping_disabled = true;
 			}
-
 		} catch ( \Throwable $e ) {
 			// Silently fail to avoid breaking WordPress.
 		}
@@ -478,11 +490,11 @@ class HookPerformanceService {
 			);
 		}
 
-		$GLOBALS['_otel_stats'][ $category ]['total_count']++;
+		++$GLOBALS['_otel_stats'][ $category ]['total_count'];
 		$GLOBALS['_otel_stats'][ $category ]['total_time'] += $duration;
 
 		if ( $is_slow ) {
-			$GLOBALS['_otel_stats'][ $category ]['slow_count']++;
+			++$GLOBALS['_otel_stats'][ $category ]['slow_count'];
 		}
 	}
 
@@ -504,40 +516,40 @@ class HookPerformanceService {
 
 		// Extract callback info using reflection.
 		try {
-			$reflection = null;
+			$reflection    = null;
 			$callback_type = 'unknown';
 
 			if ( is_string( $callback ) ) {
 				// Function name as string.
 				$callback_type = 'string';
-				$reflection = new \ReflectionFunction( $callback );
+				$reflection    = new \ReflectionFunction( $callback );
 			} elseif ( is_array( $callback ) && count( $callback ) === 2 ) {
 				// [object/class, method].
 				$callback_type = 'array';
-				$reflection = new \ReflectionMethod( $callback[0], $callback[1] );
+				$reflection    = new \ReflectionMethod( $callback[0], $callback[1] );
 			} elseif ( $callback instanceof \Closure ) {
 				// Closure - use ReflectionFunction, not ReflectionMethod.
 				$callback_type = 'closure';
-				$reflection = new \ReflectionFunction( $callback );
+				$reflection    = new \ReflectionFunction( $callback );
 			} elseif ( is_object( $callback ) && method_exists( $callback, '__invoke' ) ) {
 				// Invokable object (not a closure).
 				$callback_type = 'invokable';
-				$reflection = new \ReflectionMethod( $callback, '__invoke' );
+				$reflection    = new \ReflectionMethod( $callback, '__invoke' );
 			} elseif ( is_callable( $callback ) ) {
 				// Try to reflect as function.
 				$callback_type = 'callable';
-				$reflection = new \ReflectionFunction( $callback );
+				$reflection    = new \ReflectionFunction( $callback );
 			}
 
 			if ( $reflection ) {
 				$file = $reflection->getFileName();
 				$line = $reflection->getStartLine();
-	
+
 				// Only include if it's in wp-content and not our own code.
 				$in_wp_content = false !== strpos( $file, '/wp-content/' );
 				$is_plugin_dir = strpos( $file, $plugin_dir );
-	
-				if ( $file && $in_wp_content && $is_plugin_dir !== 0 ) {
+
+				if ( $file && $in_wp_content && 0 !== $is_plugin_dir ) {
 					if ( preg_match( '#/wp-content/(plugins|themes|mu-plugins)/(.+)$#', $file, $matches ) ) {
 						$location = $matches[1] . '/' . $matches[2];
 

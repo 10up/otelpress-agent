@@ -207,9 +207,9 @@ class AdminBarService {
 
 			// Add stats for each category.
 			foreach ( $perf_stats as $category => $data ) {
-				$label = $category_labels[ $category ] ?? ucfirst( $category );
+				$label          = $category_labels[ $category ] ?? ucfirst( $category );
 				$slow_indicator = $data['slow'] > 0 ? ' <span style="color: #dc3545;">⚠</span>' : '';
-				$title = sprintf(
+				$title          = sprintf(
 					'%s: %d total (%d slow)%s',
 					$label,
 					$data['total'],
@@ -273,7 +273,7 @@ class AdminBarService {
 	 * @return array Performance statistics with total and slow counts.
 	 */
 	private function get_performance_stats() {
-		$stats = array();
+		$stats  = array();
 		$prefix = $this->config->get_attribute_prefix();
 
 		// Get low-level instrumentation stats.
@@ -493,7 +493,7 @@ class AdminBarService {
 	 */
 	public function ajax_toggle_debug_mode() {
 		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'opa_toggle_debug_mode' ) ) {
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'opa_toggle_debug_mode' ) ) {
 			wp_send_json_error( [ 'message' => __( 'Security check failed', 'otelpress-agent' ) ] );
 		}
 
@@ -504,7 +504,7 @@ class AdminBarService {
 
 		$mode = isset( $_POST['mode'] ) ? sanitize_key( $_POST['mode'] ) : '';
 
-		if ( $mode === 'enable' ) {
+		if ( 'enable' === $mode ) {
 			// Get saved configurator settings.
 			$saved = get_option( 'opa_configurator_settings', '' );
 
@@ -518,25 +518,24 @@ class AdminBarService {
 				wp_send_json_error( [ 'message' => __( 'Failed to parse saved configuration', 'otelpress-agent' ) ] );
 			}
 
-			// Create cookie data.
-			$cookie_data = [
-				'version'   => 1,
-				'app_key'   => $this->config->get_debug_app_key(),
-				'timestamp' => time(),
-				'config'    => $config,
-			];
+			$cookie_value = $this->config->create_debug_cookie_value( $config );
 
-			// Encode as base64 JSON.
-			$cookie_value = base64_encode( wp_json_encode( $cookie_data ) );
+			if ( '' === $cookie_value ) {
+				wp_send_json_error( [ 'message' => __( 'Debug mode is not available because AUTH_KEY and AUTH_SALT are not defined in wp-config.php.', 'otelpress-agent' ) ] );
+			}
 
-			wp_send_json_success( [
-				'cookie_value' => $cookie_value,
-				'message'      => __( 'Debug mode enabled successfully', 'otelpress-agent' ),
-			] );
-		} elseif ( $mode === 'disable' ) {
-			wp_send_json_success( [
-				'message' => __( 'Debug mode disabled successfully', 'otelpress-agent' ),
-			] );
+			wp_send_json_success(
+				[
+					'cookie_value' => $cookie_value,
+					'message'      => __( 'Debug mode enabled successfully', 'otelpress-agent' ),
+				]
+			);
+		} elseif ( 'disable' === $mode ) {
+			wp_send_json_success(
+				[
+					'message' => __( 'Debug mode disabled successfully', 'otelpress-agent' ),
+				]
+			);
 		} else {
 			wp_send_json_error( [ 'message' => __( 'Invalid mode', 'otelpress-agent' ) ] );
 		}

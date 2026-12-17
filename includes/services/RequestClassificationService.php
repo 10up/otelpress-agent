@@ -19,11 +19,15 @@ namespace OPA\Services;
 class RequestClassificationService {
 
 	/**
+	 * Span manager.
+	 *
 	 * @var SpanManager
 	 */
 	private $span_manager;
 
 	/**
+	 * Config.
+	 *
 	 * @var \OPA\Config
 	 */
 	private $config;
@@ -31,7 +35,7 @@ class RequestClassificationService {
 	/**
 	 * Constructor
 	 *
-	 * @param SpanManager  $span_manager Span manager instance.
+	 * @param SpanManager $span_manager Span manager instance.
 	 * @param \OPA\Config $config       Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, \OPA\Config $config ) {
@@ -59,7 +63,7 @@ class RequestClassificationService {
 			return;
 		}
 
-		$prefix = $this->get_prefix();
+		$prefix       = $this->get_prefix();
 		$request_type = $this->determine_request_type();
 
 		$attributes = [
@@ -67,9 +71,9 @@ class RequestClassificationService {
 		];
 
 		// Add additional context based on request type
-		if ( $request_type === 'ajax' ) {
+		if ( 'ajax' === $request_type ) {
 			$attributes[ $prefix . 'wp.ajax.action' ] = $this->get_ajax_action();
-		} elseif ( $request_type === 'cron' ) {
+		} elseif ( 'cron' === $request_type ) {
 			$attributes[ $prefix . 'wp.cron.execution_method' ] = $this->get_cron_execution_method();
 		}
 
@@ -135,7 +139,7 @@ class RequestClassificationService {
 	 */
 	private function is_cli_cron_command() {
 		if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
-			$args = implode( ' ', $_SERVER['argv'] );
+			$args = implode( ' ', $_SERVER['argv'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string.
 			return strpos( $args, 'cron' ) !== false;
 		}
 		return false;
@@ -160,9 +164,9 @@ class RequestClassificationService {
 	 */
 	private function get_ajax_action() {
 		// Check $_POST first (AJAX typically uses POST), then $_GET.
-		$action = $_POST['action'] ?? $_GET['action'] ?? '';
+		$action = sanitize_key( wp_unslash( $_POST['action'] ?? $_GET['action'] ?? '' ) );
 		if ( ! empty( $action ) ) {
-			return sanitize_key( $action );
+			return $action;
 		}
 
 		return 'unknown';

@@ -12,8 +12,8 @@
 namespace OPA\Services;
 
 use OPA\Config;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Globals;
-use OPA\Vendor_Prefixed\OpenTelemetry\API\Trace\SpanKind;
+use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
+use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 
 /**
  * Cron_Performance_Service Class
@@ -64,8 +64,8 @@ class CronPerformanceService {
 	 * @param Config      $config Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, Config $config ) {
-		$this->span_manager = $span_manager;
-		$this->config       = $config;
+		$this->span_manager   = $span_manager;
+		$this->config         = $config;
 		$this->max_cron_spans = $this->config->get( 'max_cron_spans', 50 );
 
 		// Only initialize if we're in cron context.
@@ -100,7 +100,7 @@ class CronPerformanceService {
 	 */
 	private function is_cli_cron_command() {
 		if ( isset( $_SERVER['argv'] ) && is_array( $_SERVER['argv'] ) ) {
-			$args = implode( ' ', $_SERVER['argv'] );
+			$args = implode( ' ', $_SERVER['argv'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Only searched for a fixed string.
 			return strpos( $args, 'cron' ) !== false;
 		}
 		return false;
@@ -179,9 +179,9 @@ class CronPerformanceService {
 	/**
 	 * Create a wrapped callback that measures cron task execution time.
 	 *
-	 * @param string $hook_name  Cron hook name.
+	 * @param string   $hook_name  Cron hook name.
 	 * @param callable $callback   Original callback.
-	 * @param array  $event_data Event scheduling data.
+	 * @param array    $event_data Event scheduling data.
 	 * @return callable Wrapped callback.
 	 */
 	private function create_wrapped_cron_callback( $hook_name, $callback, $event_data ) {
@@ -233,7 +233,7 @@ class CronPerformanceService {
 			$start_timestamp = (int) ( ( microtime( true ) - $duration ) * 1e9 );
 
 			// Get current context to ensure span is a child of root span.
-			$current_context = \OPA\Vendor_Prefixed\OpenTelemetry\Context\Context::getCurrent();
+			$current_context = \OPA\VendorPrefixed\OpenTelemetry\Context\Context::getCurrent();
 
 			// Create span with past start timestamp.
 			$span = $tracer->spanBuilder( 'cron.task.' . $hook_name )
@@ -266,7 +266,7 @@ class CronPerformanceService {
 			// End span.
 			$span->end();
 
-			$this->cron_span_count++;
+			++$this->cron_span_count;
 
 		} catch ( \Throwable $e ) {
 			// Silently fail to avoid breaking WordPress.
@@ -291,9 +291,9 @@ class CronPerformanceService {
 				if ( ! isset( $hooks[ $hook ] ) ) {
 					foreach ( $events as $event ) {
 						$hooks[ $hook ] = array(
-							'schedule'  => $event['schedule'] ?? false,
-							'interval'  => $event['interval'] ?? null,
-							'next_run'  => $timestamp,
+							'schedule' => $event['schedule'] ?? false,
+							'interval' => $event['interval'] ?? null,
+							'next_run' => $timestamp,
 						);
 						break; // Only need one event's data per hook.
 					}

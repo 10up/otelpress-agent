@@ -1,0 +1,36 @@
+name: Release Zip
+
+permissions:
+  contents: write
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  zip:
+    name: Attach the zip file
+    runs-on: ubuntu-latest
+    steps:
+    - name: Checkout the released tag
+      uses: actions/checkout@v7
+      with:
+        ref: ${{ github.event.release.tag_name }}
+
+    - name: Check that the tag is a built version
+      run: |
+        if [ ! -f vendor-prefixed/autoload.php ]; then
+          echo "::error::Tag $TAG does not contain vendor-prefixed/. Only tags created by the Build and Tag workflow can be released."
+          exit 1
+        fi
+      env:
+        TAG: ${{ github.event.release.tag_name }}
+
+    - name: Build the zip file
+      run: git archive --format=zip --prefix=otelpress-agent/ -o otelpress-agent.zip HEAD
+
+    - name: Attach the zip file to the release
+      run: gh release upload "$TAG" otelpress-agent.zip --clobber
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        TAG: ${{ github.event.release.tag_name }}
