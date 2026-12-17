@@ -3,7 +3,7 @@
  * Plugin Name: OtelPress Agent
  * Plugin URI: https://github.com/10up/otelpress-agent
  * Description: OpenTelemetry instrumentation agent for WordPress. Works with any OTLP-compatible collector (SigNoz, Jaeger, Tempo, etc.). Tracks requests, templates, errors, and performance metrics.
- * Version: 1.0.0
+ * Version: 1.0.2
  * Requires at least: 6.0
  * Requires PHP: 8.2
  * Author: 10up
@@ -24,7 +24,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 // Define plugin constants.
 if ( ! defined( 'OPA_VERSION' ) ) {
-	define( 'OPA_VERSION', '1.0.0' );
+	define( 'OPA_VERSION', '1.0.2' );
 }
 define( 'OPA_PLUGIN_DIR', __DIR__ );
 define( 'OPA_PLUGIN_FILE', __FILE__ );
