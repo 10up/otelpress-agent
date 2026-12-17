@@ -100,14 +100,25 @@ class HookPerformanceService {
 	private $wrapping_disabled = false;
 
 	/**
+	 * Wrapped callbacks created by this service, each pointing to the callback it wraps.
+	 *
+	 * Kept here, and not as a marker in the WP_Hook object, because WordPress replaces that
+	 * object when a hook is left without callbacks, which happens while its only one is being wrapped.
+	 *
+	 * @var \WeakMap
+	 */
+	private $wrapped_callbacks;
+
+	/**
 	 * Constructor.
 	 *
 	 * @param SpanManager $span_manager Span manager instance.
 	 * @param Config      $config Configuration instance.
 	 */
 	public function __construct( SpanManager $span_manager, Config $config ) {
-		$this->span_manager = $span_manager;
-		$this->config       = $config;
+		$this->span_manager      = $span_manager;
+		$this->config            = $config;
+		$this->wrapped_callbacks = new \WeakMap();
 
 		// Cache configuration values for performance (avoid repeated lookups in hot path).
 		$threshold_ms                 = $this->config->get( 'slow_hook_threshold', 100 );
@@ -300,7 +311,7 @@ class HookPerformanceService {
 			foreach ( $hook_obj->callbacks as $priority => $callbacks ) {
 				foreach ( $callbacks as $idx => $callback_data ) {
 					// Skip if already wrapped.
-					if ( isset( $callback_data['_otelpress_wrapped'] ) ) {
+					if ( $callback_data['function'] instanceof \Closure && isset( $this->wrapped_callbacks[ $callback_data['function'] ] ) ) {
 						continue;
 					}
 
@@ -331,17 +342,8 @@ class HookPerformanceService {
 					$item['accepted_args']
 				);
 
-				// Mark as wrapped (directly in the internal structure).
-				// This is safe now since we've used WordPress APIs.
-				if ( isset( $hook_obj->callbacks[ $item['priority'] ] ) ) {
-					foreach ( $hook_obj->callbacks[ $item['priority'] ] as $idx => $cb ) {
-						if ( $cb['function'] === $wrapped_callback ) {
-							$hook_obj->callbacks[ $item['priority'] ][ $idx ]['_otelpress_wrapped']  = true;
-							$hook_obj->callbacks[ $item['priority'] ][ $idx ]['_otelpress_original'] = $item['callback'];
-							break;
-						}
-					}
-				}
+				// Remember the wrapped version, so the next pass does not wrap it again.
+				$this->wrapped_callbacks[ $wrapped_callback ] = $item['callback'];
 			}
 		}
 	}
