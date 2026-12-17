@@ -23,6 +23,13 @@ use OPA\VendorPrefixed\OpenTelemetry\API\Trace\SpanKind;
 class HookPerformanceService {
 
 	/**
+	 * Hook fired by the "Slow Hook Execution" test of the built-in test suite.
+	 *
+	 * @var string
+	 */
+	const TEST_HOOK = 'opa_test_slow_hook';
+
+	/**
 	 * Span manager instance.
 	 *
 	 * @var SpanManager
@@ -138,6 +145,10 @@ class HookPerformanceService {
 
 		// Get list of major hooks to monitor.
 		$this->traced_hooks = $this->get_traced_hooks();
+
+		// The built-in test suite fires this hook to show what a slow hook looks like. It has to be
+		// timed whatever the list above is; nothing else uses it, so it adds no work to other requests.
+		$this->traced_hooks[] = self::TEST_HOOK;
 
 		// Register timing monitors.
 		$this->register_timing_monitors();

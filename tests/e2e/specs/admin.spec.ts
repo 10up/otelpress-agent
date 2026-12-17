@@ -135,15 +135,13 @@ test.describe('Built-in test suite', () => {
 		expect(events.length).toBeGreaterThanOrEqual(2);
 	});
 
-	// Known issue (#15): the built-in test fires its own `opa_test_slow_hook` action, which is not among
-	// the hooks the agent times, and adds the callback after the agent has wrapped the existing
-	// ones. The screen promises a child span that is never created.
-	test.fixme('The slow hook test sends a hook span', async ({ page }) => {
+	test('The slow hook test sends a hook span', async ({ page }) => {
 		const traceId = await runBuiltInTest(page, 'slow_hook');
 
 		const hookSpan = await waitFor(`a hook span in trace ${traceId}`, () =>
-			spansOfTrace(traceId).find((span) => span.name.startsWith('hook.')),
+			spansOfTrace(traceId).find((span) => span.name === 'hook.opa_test_slow_hook'),
 		);
+		expect(spansOfTrace(traceId).filter((span) => span.name === 'hook.opa_test_slow_hook')).toHaveLength(1);
 		expect(Number(hookSpan.attributes['opa.hook.duration_ms'])).toBeGreaterThanOrEqual(100);
 	});
 
