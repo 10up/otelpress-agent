@@ -412,7 +412,7 @@ class Bootstrap {
 		}
 
 		try {
-			$tracer = $this->tracer_provider->getTracer( 'wordpress-http', '1.0.0' );
+			$tracer = $this->tracer_provider->getTracer( 'wordpress-http', OPA_VERSION );
 
 			$request_method = $this->get_server_string( 'REQUEST_METHOD', 'GET' );
 			$request_uri    = $this->get_server_string( 'REQUEST_URI', '/' );
@@ -643,7 +643,7 @@ class Bootstrap {
 	 * @param string $version Tracer version.
 	 * @return \OPA\VendorPrefixed\OpenTelemetry\API\Trace\TracerInterface|null
 	 */
-	public function get_tracer( $name = 'WordPress', $version = '1.0.0' ) {
+	public function get_tracer( $name = 'WordPress', $version = OPA_VERSION ) {
 		if ( ! $this->tracer_provider ) {
 			return null;
 		}
