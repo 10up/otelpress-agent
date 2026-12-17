@@ -79,6 +79,11 @@ add_action(
 				$wpdb->query( 'SELECT SLEEP(0.3)' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Deliberately slow query.
 				break;
 
+			case 'slow_long_query':
+				// A quoted value of 20,000 characters, as in a query that saves a large option.
+				$wpdb->query( $wpdb->prepare( 'SELECT SLEEP(0.3), %s', str_repeat( 'a', 20000 ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- Deliberately slow query.
+				break;
+
 			case 'http':
 				wp_remote_get( 'http://localhost/wp-json/?marker=inner-' . $marker, array( 'timeout' => 10 ) );
 				break;
