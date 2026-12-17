@@ -13,3 +13,7 @@
 /package-lock.json export-ignore
 /bin/e2e-collector.sh export-ignore
 /bin/setup-e2e-env.sh export-ignore
+
+# Agent instructions are not part of the plugin.
+/.agents export-ignore
+/AGENTS.md export-ignore
