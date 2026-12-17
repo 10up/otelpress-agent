@@ -12,7 +12,7 @@ namespace OPA;
 
 // Define version constant if not already defined (when loaded from wp-config.php).
 if ( ! defined( 'OPA_VERSION' ) ) {
-	define( 'OPA_VERSION', '1.0.0' );
+	define( 'OPA_VERSION', '1.0.2' );
 }
 
 use OPA\VendorPrefixed\OpenTelemetry\API\Globals;
