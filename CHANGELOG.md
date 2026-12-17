@@ -14,7 +14,7 @@ All notable changes to this project will be documented in this file, per [the Ke
 ### Developer
 -->
 
-## [1.0.2] - 2026-12-XX
+## [1.0.2] - 2026-12-17
 
 **Note that this release bumps the minimum required PHP version to 8.2.** It is also the first release with a ready-to-install `otelpress-agent.zip` file: see the new installation steps in the README.
 
