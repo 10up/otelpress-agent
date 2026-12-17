@@ -91,6 +91,26 @@ test.describe('Settings screen', () => {
 	});
 });
 
+test.describe('Configurator', () => {
+	test('The wp-config.php snippet only includes hook tracing when it is turned on', async ({ page }) => {
+		await page.goto(`${SETTINGS_URL}&tab=configurator`);
+
+		const hookTracing = page.locator('input[name="opa_feature_hook_tracing"]');
+		const snippet = page.locator('#opa-snippet-code');
+
+		// Hook tracing is off by default, so turning it on has to be part of the snippet.
+		await hookTracing.check();
+		await page.locator('.opa-generate-snippet').first().click();
+		await expect(snippet).toContainText("define( 'WP_OTEL_ENABLE_HOOK_TRACING', true );");
+		await page.locator('.opa-snippet-modal-close').click();
+
+		await hookTracing.uncheck();
+		await page.locator('.opa-generate-snippet').first().click();
+		await expect(snippet).toBeVisible();
+		await expect(snippet).not.toContainText('WP_OTEL_ENABLE_HOOK_TRACING');
+	});
+});
+
 test.describe('Admin bar', () => {
 	test('The indicator shows the trace of the page, and that trace reaches the collector', async ({
 		page,
