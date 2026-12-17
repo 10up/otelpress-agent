@@ -37,6 +37,19 @@ test.describe('Low-level instrumentation with the PHP extension', () => {
 		expect(Number(requestSpan.attributes['opa.db.slow_count'])).toBe(1);
 	});
 
+	test('A slow query with a long quoted value is obfuscated too', async ({ request }) => {
+		const marker = uniqueMarker();
+		await request.get(`/?opa_e2e=slow_long_query&marker=${marker}`);
+
+		const requestSpan = await waitForRequestSpan(marker);
+		const querySpan = await waitFor('the query span', () =>
+			spansOfTrace(requestSpan.traceId).find((span) => span.name === 'mysqli_query'),
+		);
+
+		// The debug log check at the end of the run fails if this query causes a PHP notice.
+		expect(querySpan.attributes['opa.db.statement']).toBe('SELECT SLEEP(?), ?');
+	});
+
 	test('A fast request has query statistics but no query spans', async ({ request }) => {
 		const marker = uniqueMarker();
 		await request.get(`/?marker=${marker}`);

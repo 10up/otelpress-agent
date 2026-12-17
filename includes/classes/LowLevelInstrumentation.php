@@ -1031,22 +1031,25 @@ class LowLevelInstrumentation {
 	 * @return string Obfuscated query.
 	 */
 	private static function obfuscate_query( $query ) {
-		// Replace quoted strings (single and double quotes) with ?
-		$query = preg_replace( "/'(?:[^'\\\\]|\\\\.)*'/", '?', $query );
-		$query = preg_replace( '/"(?:[^"\\\\]|\\\\.)*"/', '?', $query );
+		$obfuscated = preg_replace(
+			array(
+				// Quoted strings (single and double quotes). The quantifiers are possessive: with the default
+				// ones, a value of a few thousand characters exhausts the PCRE stack and nothing is replaced.
+				"/'(?:[^'\\\\]++|\\\\.)*+'/s",
+				'/"(?:[^"\\\\]++|\\\\.)*+"/s',
+				// Numeric values (integers and floats) that are not part of identifiers.
+				'/\b\d+\.?\d*\b/',
+				// NULL.
+				'/\bNULL\b/i',
+				// Lists of placeholders, so IN (?, ?, ?) becomes IN (?).
+				'/\(\s*\?\s*(?:,\s*\?\s*)+\)/',
+			),
+			array( '?', '?', '?', '?', '(?)' ),
+			$query
+		);
 
-		// Replace numeric values (integers and floats) with ?
-		// Match numbers not part of identifiers (preceded/followed by word boundary or specific chars).
-		$query = preg_replace( '/\b\d+\.?\d*\b/', '?', $query );
-
-		// Replace NULL with ?
-		$query = preg_replace( '/\bNULL\b/i', '?', $query );
-
-		// Clean up multiple consecutive ? with single ?
-		// This handles cases like IN (?, ?, ?) which could become IN (?).
-		$query = preg_replace( '/\(\s*\?\s*(?:,\s*\?\s*)+\)/', '(?)', $query );
-
-		return trim( $query );
+		// Never fall back to the original query: it has the values this method exists to remove.
+		return is_string( $obfuscated ) ? trim( $obfuscated ) : '[statement not available]';
 	}
 
 	/**

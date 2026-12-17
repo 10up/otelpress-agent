@@ -55,7 +55,7 @@ class LoggingService {
 		try {
 			$logger_provider = Globals::loggerProvider();
 			if ( $logger_provider ) {
-				$this->logger = $logger_provider->getLogger( 'WordPress', '1.0.0' );
+				$this->logger = $logger_provider->getLogger( 'WordPress', OPA_VERSION );
 			}
 		} catch ( \Exception $e ) {
 			// Logging stays disabled when the logger cannot be created.
