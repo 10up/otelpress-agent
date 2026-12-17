@@ -31,9 +31,10 @@ All notable changes to this project will be documented in this file, per [the Ke
 * Deprecation notice for the `E_STRICT` constant on PHP 8.4 and later. Props [@felipeelia](https://github.com/felipeelia) via [#7](https://github.com/10up/otelpress-agent/pull/7).
 * A slow callback that was the only one on its hook was reported twice. Props [@felipeelia](https://github.com/felipeelia) via [#19](https://github.com/10up/otelpress-agent/pull/19).
 * The built-in "Slow Hook Execution" test did not produce a hook span. Props [@felipeelia](https://github.com/felipeelia) via [#20](https://github.com/10up/otelpress-agent/pull/20).
+* The instrumentation scope version of exported spans and logs was always `1.0.0`, instead of the plugin version. Props [@felipeelia](https://github.com/felipeelia) via [#23](https://github.com/10up/otelpress-agent/pull/23).
 
 ### Security
-* Updated the bundled telemetry dependencies that had security advisories. Props [@rickalee](https://github.com/rickalee) and [@felipeelia](https://github.com/felipeelia) via [#4](https://github.com/10up/otelpress-agent/pull/4).
+* Updated the bundled telemetry dependencies that had security advisories. Props [@rickalee](https://github.com/rickalee) via [#4](https://github.com/10up/otelpress-agent/pull/4).
 
 ### Developer
 * Smoke and dependency tests on PHP 8.2 to 8.5, and fixes to the command-line tooling. Props [@felipeelia](https://github.com/felipeelia) via [#8](https://github.com/10up/otelpress-agent/pull/8).
