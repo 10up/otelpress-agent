@@ -308,6 +308,4 @@ Please read [CODE_OF_CONDUCT.md](https://github.com/10up/otelpress-agent/blob/de
 
 ## Like what you see?
 
-<p align="center">
-<a href="https://10up.com/contact/"><img src="https://10up.com/uploads/2016/10/10up-Github-Banner.png" width="850"></a>
-</p>
+[![Work with the 10up WordPress Practice at Fueled](https://github.com/10up/.github/blob/trunk/profile/10up-github-banner.jpg)](http://10up.com/contact/)
