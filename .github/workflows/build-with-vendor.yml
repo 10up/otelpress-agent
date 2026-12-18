@@ -15,10 +15,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Checkout code
-      uses: actions/checkout@v7
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
     - name: Set PHP version
-      uses: shivammathur/setup-php@v2
+      uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
       with:
         php-version: '8.2'
         coverage: none
@@ -33,7 +33,7 @@ jobs:
         git archive --format=tar "$(git -c user.name=github-actions -c user.email=github-actions@github.com stash create)" | tar -x -C build/otelpress-agent
 
     - name: Make artifacts available
-      uses: actions/upload-artifact@v7
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
         name: otelpress-agent
         retention-days: 2
