@@ -1,6 +1,10 @@
 # OtelPress Agent
 
-OpenTelemetry instrumentation agent for WordPress
+[![Support Level](https://img.shields.io/badge/support-active-green.svg)](#support-level) [![GPL-2.0-or-later License](https://img.shields.io/github/license/10up/otelpress-agent.svg)](https://github.com/10up/otelpress-agent/blob/develop/LICENSE.md)
+
+[![E2E Tests](https://github.com/10up/otelpress-agent/actions/workflows/e2e.yml/badge.svg)](https://github.com/10up/otelpress-agent/actions/workflows/e2e.yml) [![Test](https://github.com/10up/otelpress-agent/actions/workflows/test.yml/badge.svg)](https://github.com/10up/otelpress-agent/actions/workflows/test.yml) [![Linting](https://github.com/10up/otelpress-agent/actions/workflows/lint.yml/badge.svg)](https://github.com/10up/otelpress-agent/actions/workflows/lint.yml)
+
+> OpenTelemetry instrumentation agent for WordPress
 
 ## Overview
 
@@ -308,6 +312,4 @@ Please read [CODE_OF_CONDUCT.md](https://github.com/10up/otelpress-agent/blob/de
 
 ## Like what you see?
 
-<p align="center">
-<a href="https://10up.com/contact/"><img src="https://10up.com/uploads/2016/10/10up-Github-Banner.png" width="850"></a>
-</p>
+[![Work with the 10up WordPress Practice at Fueled](https://github.com/10up/.github/blob/trunk/profile/10up-github-banner.jpg)](http://10up.com/contact/)

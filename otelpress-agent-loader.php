@@ -1,12 +1,12 @@
 <?php
 /**
  * Plugin Name: OtelPress Agent Loader
- * Plugin URI: https://github.com/10up/otelpress-agent
+ * Plugin URI:  https://github.com/10up/otelpress-agent
  * Description: Loads the OtelPress Agent - OpenTelemetry instrumentation for WordPress.
- * Version: 1.0.2
- * Author: 10up
- * Author URI: https://10up.com
- * License: GPL v2 or later
+ * Version:     1.0.2
+ * Author:      10up
+ * Author URI:  https://10up.com
+ * License:     GPL-2.0-or-later
  * Text Domain: otelpress-agent
  *
  * This is a mu-plugins loader that loads the main plugin from its subdirectory.
