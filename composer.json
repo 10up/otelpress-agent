@@ -26,7 +26,7 @@
     "php": ">=8.2",
     "open-telemetry/sdk": "^1.0",
     "open-telemetry/exporter-otlp": "^1.0",
-    "open-telemetry/sem-conv": "^1.0",
+    "open-telemetry/sem-conv": "^1.45",
     "symfony/http-client": "^7.4.27",
     "nyholm/psr7": "^1.8"
   },
