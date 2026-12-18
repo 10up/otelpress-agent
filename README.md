@@ -1,6 +1,10 @@
 # OtelPress Agent
 
-OpenTelemetry instrumentation agent for WordPress
+[![Support Level](https://img.shields.io/badge/support-active-green.svg)](#support-level) [![GPL-2.0-or-later License](https://img.shields.io/github/license/10up/otelpress-agent.svg)](https://github.com/10up/otelpress-agent/blob/develop/LICENSE.md)
+
+[![E2E Tests](https://github.com/10up/otelpress-agent/actions/workflows/e2e.yml/badge.svg)](https://github.com/10up/otelpress-agent/actions/workflows/e2e.yml) [![Test](https://github.com/10up/otelpress-agent/actions/workflows/test.yml/badge.svg)](https://github.com/10up/otelpress-agent/actions/workflows/test.yml) [![Linting](https://github.com/10up/otelpress-agent/actions/workflows/lint.yml/badge.svg)](https://github.com/10up/otelpress-agent/actions/workflows/lint.yml)
+
+> OpenTelemetry instrumentation agent for WordPress
 
 ## Overview
 
