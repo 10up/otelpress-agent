@@ -6,6 +6,7 @@
  * Version:           1.0.2
  * Requires at least: 6.0
  * Requires PHP:      8.2
+ * Tested up to:      7.2
  * Author:            10up
  * Author URI:        https://10up.com
  * License:           GPL-2.0-or-later
