@@ -6,7 +6,7 @@
  * Version:     1.0.2
  * Author:      10up
  * Author URI:  https://10up.com
- * License:     GPL v2 or later
+ * License:     GPL-2.0-or-later
  * Text Domain: otelpress-agent
  *
  * This is a mu-plugins loader that loads the main plugin from its subdirectory.
